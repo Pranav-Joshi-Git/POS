@@ -1,0 +1,58 @@
+<div class="h-full overflow-y-auto rounded-2xl bg-panel p-4 shadow-sm dark:bg-panel-dark">
+  <div
+    class="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]"
+  >
+    @for (item of items(); track item.id) {
+      <div class="relative">
+        <!-- The whole card is the "add one" button. Sold-out items are greyed out and can't be tapped. -->
+        <button
+          type="button"
+          (click)="itemAdded.emit(item)"
+          [disabled]="!item.available"
+          [class]="getQuantity(item.id) > 0 ? inCartClasses : notInCartClasses"
+          class="flex h-full min-h-32 w-full overflow-hidden rounded-2xl border-2 text-left transition active:scale-95 disabled:opacity-50 disabled:active:scale-100"
+        >
+          <span [class]="getCategoryColour(item.category)" class="w-2 shrink-0"></span>
+          <span class="flex flex-1 flex-col p-3">
+            <span class="font-bold leading-tight">{{ item.name }}</span>
+            @if (item.description) {
+              <span class="mt-1 text-xs text-ink/60 dark:text-ink-dark/60">{{
+                item.description
+              }}</span>
+            }
+            @if (item.available) {
+              <span
+                class="mt-auto flex h-9 items-center text-lg font-extrabold text-brand-red dark:text-brand-orange"
+              >
+                {{ item.price | currency: 'INR' : 'symbol' : '1.0-0' }}
+              </span>
+            } @else {
+              <span class="mt-auto flex h-9 items-center text-sm font-extrabold uppercase">
+                Sold out
+              </span>
+            }
+          </span>
+        </button>
+
+        <!-- Quantity badge and minus button, shown only when the item is in the cart -->
+        @if (getQuantity(item.id) > 0) {
+          <div class="absolute right-3.5 bottom-3.5 flex items-center gap-1">
+            <button
+              type="button"
+              (click)="itemRemoved.emit(item)"
+              aria-label="Remove one"
+              class="size-9 rounded-full bg-panel text-xl font-bold shadow dark:bg-panel-dark"
+            >
+              −
+            </button>
+            <span
+              class="flex h-9 min-w-9 items-center justify-center rounded-full bg-brand-orange px-2 font-extrabold text-ink"
+            >
+              {{ getQuantity(item.id) }}
+            </span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

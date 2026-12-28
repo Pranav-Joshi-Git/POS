@@ -1,0 +1,135 @@
+<div class="flex h-full flex-col rounded-2xl bg-panel p-4 shadow-sm lg:p-5 dark:bg-panel-dark">
+  <div class="flex items-center justify-between">
+    <h2 class="text-lg font-extrabold">Current order</h2>
+    @if (cartService.lines().length > 0) {
+      <button
+        type="button"
+        (click)="cartService.clear()"
+        class="rounded-lg px-3 py-1 text-sm font-semibold text-danger hover:bg-danger/10 dark:text-red-300"
+      >
+        Clear
+      </button>
+    }
+  </div>
+
+  <!-- Items in the cart -->
+  <div class="mt-3 min-h-32 flex-1 overflow-y-auto">
+    @if (cartService.lines().length === 0) {
+      <p class="mt-10 text-center text-sm text-ink/50 dark:text-ink-dark/50">
+        Tap an item to add it to the order.
+      </p>
+    }
+
+    @for (line of cartService.lines(); track line.item.id) {
+      <div class="border-b border-line py-3 dark:border-line-dark">
+        <!-- Name, price of one, and remove -->
+        <div class="flex items-start gap-2">
+          <div class="min-w-0 flex-1">
+            <p class="font-bold leading-tight">{{ line.item.name }}</p>
+            <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+              {{ line.item.price | currency: 'INR' : 'symbol' : '1.0-0' }}
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="cartService.removeItem(line.item.id)"
+            aria-label="Remove item"
+            class="size-8 shrink-0 rounded-lg text-ink/40 hover:text-danger dark:text-ink-dark/40"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Quantity and the line total -->
+        <div class="mt-2 flex items-center justify-between">
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              (click)="cartService.changeQuantity(line.item.id, -1)"
+              aria-label="Decrease quantity"
+              class="size-10 rounded-xl bg-ink/5 text-xl font-bold dark:bg-white/10"
+            >
+              −
+            </button>
+            <span class="w-8 text-center font-extrabold">{{ line.quantity }}</span>
+            <button
+              type="button"
+              (click)="cartService.changeQuantity(line.item.id, 1)"
+              aria-label="Increase quantity"
+              class="size-10 rounded-xl bg-ink/5 text-xl font-bold dark:bg-white/10"
+            >
+              +
+            </button>
+          </div>
+
+          <p class="text-lg font-extrabold">
+            {{ line.item.price * line.quantity | currency: 'INR' : 'symbol' : '1.0-0' }}
+          </p>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Order type and totals -->
+  <div class="mt-4 space-y-3">
+    <app-option-picker
+      [options]="orderTypeOptions()"
+      [selected]="cartService.selectedOrderType()?.id ?? ''"
+      (selectedChange)="cartService.orderTypeId.set($event)"
+    />
+
+    <div class="space-y-1 text-sm text-ink/70 dark:text-ink-dark/70">
+      <div class="flex justify-between">
+        <span>Subtotal</span>
+        <span>{{ cartService.totals().subtotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+      </div>
+      @if (cartService.totals().extraCharge > 0) {
+        <div class="flex justify-between">
+          <span>{{ cartService.selectedOrderType()?.name }} charge</span>
+          <span>{{ cartService.totals().extraCharge | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="flex items-center justify-between text-2xl font-extrabold">
+      <span>Total</span>
+      <span class="text-brand-red dark:text-brand-orange">
+        {{ cartService.totals().total | currency: 'INR' : 'symbol' : '1.0-0' }}
+      </span>
+    </div>
+
+    @if (statusMessage(); as message) {
+      <p
+        [class]="
+          message.isError
+            ? 'text-danger dark:text-red-300'
+            : 'text-emerald-700 dark:text-emerald-300'
+        "
+        class="text-center text-sm font-semibold"
+      >
+        {{ message.text }}
+      </p>
+    }
+
+    <!-- Tapping a pay button (Cash, UPI, ...) opens the confirm popup -->
+    <div
+      class="grid gap-2"
+      [style.grid-template-columns]="'repeat(' + payButtonColumns() + ', minmax(0, 1fr))'"
+    >
+      @for (paymentMode of paymentModes(); track paymentMode.id) {
+        <button
+          type="button"
+          (click)="onPay(paymentMode.id)"
+          [disabled]="cartService.lines().length === 0"
+          class="min-h-14 rounded-2xl bg-brand-orange px-2 text-lg font-extrabold text-ink disabled:opacity-40"
+        >
+          {{ paymentMode.name }}
+        </button>
+      }
+    </div>
+  </div>
+</div>
+
+@if (isConfirmOpen()) {
+  <app-order-confirm-dialog (confirmed)="onConfirmed()" (cancelled)="onCancelled()" />
+}

@@ -1,0 +1,72 @@
+<!-- Phone: categories on top, items below, a bar at the bottom that opens the cart.
+     Tablet portrait: cart on the right. Tablet landscape and bigger: categories on the left too. -->
+<div
+  class="grid h-full grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-3 p-3 md:grid-cols-[1fr_20rem] md:grid-rows-[auto_minmax(0,1fr)] md:gap-4 md:p-4 lg:grid-cols-[10rem_1fr_20rem] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[12rem_1fr_24rem]"
+>
+  <app-category-list
+    class="md:col-span-2 lg:col-span-1"
+    [categories]="categoryTabs()"
+    [selected]="selectedCategory()"
+    (categorySelected)="onCategorySelected($event)"
+  />
+
+  @if (isMenuEmpty()) {
+    <div
+      class="grid place-items-center rounded-2xl bg-panel p-6 text-center shadow-sm dark:bg-panel-dark"
+    >
+      <div>
+        <p class="text-lg font-bold">The menu is empty.</p>
+        <p class="mt-1 text-ink/60 dark:text-ink-dark/60">
+          @if (authService.isAdmin()) {
+            Add items or load the default menu on the Menu screen.
+          } @else {
+            Ask the owner to add items on the Menu screen.
+          }
+        </p>
+        @if (authService.isAdmin()) {
+          <a
+            routerLink="/menu"
+            class="mt-4 inline-block rounded-xl bg-brand-orange px-5 py-3 font-extrabold text-ink"
+          >
+            Go to Menu
+          </a>
+        }
+      </div>
+    </div>
+  } @else {
+    <app-item-grid
+      [items]="visibleItems()"
+      [allCategories]="categories()"
+      [quantities]="quantities()"
+      (itemAdded)="onItemAdded($event)"
+      (itemRemoved)="onItemRemoved($event)"
+    />
+  }
+
+  <!-- The cart. On phones it is hidden until the bar below is tapped, then fills the screen. -->
+  <div [class]="isCartOpen() ? cartOpenClasses : 'hidden md:block'" class="min-h-0">
+    <button
+      type="button"
+      (click)="closeCart()"
+      class="min-h-11 self-start rounded-xl px-3 font-bold text-brand-red md:hidden dark:text-brand-orange"
+    >
+      ‹ Back to menu
+    </button>
+    <app-cart-panel class="min-h-0 flex-1 md:h-full" />
+  </div>
+
+  <!-- Bar at the bottom of the phone screen: shows what is in the cart and opens it -->
+  <button
+    type="button"
+    (click)="openCart()"
+    [disabled]="cartItemCount() === 0"
+    class="flex min-h-14 items-center justify-between rounded-2xl bg-brand-orange px-5 font-extrabold text-ink disabled:opacity-40 md:hidden"
+  >
+    @if (cartItemCount() === 0) {
+      <span>Cart is empty</span>
+    } @else {
+      <span>{{ cartItemCount() }} {{ cartItemCount() === 1 ? 'item' : 'items' }}</span>
+      <span>View order · {{ cartTotal() | currency: 'INR' : 'symbol' : '1.0-0' }} ›</span>
+    }
+  </button>
+</div>

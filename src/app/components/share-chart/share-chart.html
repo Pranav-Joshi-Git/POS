@@ -1,0 +1,92 @@
+<h2 class="text-lg font-extrabold">{{ title() }}</h2>
+
+<div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-4">
+  <svg
+    viewBox="0 0 100 100"
+    class="mx-auto size-40 shrink-0 sm:mx-0"
+    role="img"
+    [attr.aria-label]="title() + ' as a ring chart. The numbers are in the list next to it.'"
+  >
+    @if (total() === 0) {
+      <!-- Nothing to show yet -->
+      <circle
+        cx="50"
+        cy="50"
+        [attr.r]="ringRadius"
+        fill="none"
+        stroke-width="18"
+        stroke="var(--series-other)"
+        opacity="0.35"
+      />
+    } @else {
+      @for (row of rows(); track row.label; let index = $index) {
+        @if (row.amount > 0) {
+          <circle
+            cx="50"
+            cy="50"
+            [attr.r]="ringRadius"
+            fill="none"
+            stroke-width="18"
+            transform="rotate(-90 50 50)"
+            tabindex="0"
+            class="outline-none"
+            [attr.stroke]="row.colour"
+            [attr.stroke-dasharray]="row.dashLength + ' ' + ringLength"
+            [attr.stroke-dashoffset]="-row.dashStart"
+            [attr.opacity]="hoveredIndex() === null || hoveredIndex() === index ? 1 : 0.45"
+            (mouseenter)="onHover(index)"
+            (mouseleave)="onHover(null)"
+            (focus)="onHover(index)"
+            (blur)="onHover(null)"
+          />
+        }
+      }
+    }
+
+    <!-- Middle of the ring -->
+    @if (hoveredRow(); as row) {
+      <text
+        x="50"
+        y="49"
+        text-anchor="middle"
+        class="fill-ink text-[13px] font-extrabold dark:fill-ink-dark"
+      >
+        {{ row.percent }}%
+      </text>
+      <text x="50" y="60" text-anchor="middle" class="fill-ink text-[8px] dark:fill-ink-dark">
+        {{ row.amount | currency: 'INR' : 'symbol' : '1.0-0' }}
+      </text>
+    } @else {
+      <text
+        x="50"
+        y="50"
+        text-anchor="middle"
+        class="fill-ink text-[10px] font-extrabold dark:fill-ink-dark"
+      >
+        {{ total() | currency: 'INR' : 'symbol' : '1.0-0' }}
+      </text>
+      <text x="50" y="60" text-anchor="middle" class="fill-ink/60 text-[7px] dark:fill-ink-dark/60">
+        Total
+      </text>
+    }
+  </svg>
+
+  <!-- All the numbers -->
+  <ul class="min-w-0 flex-1 basis-44 space-y-1">
+    @for (row of rows(); track row.label; let index = $index) {
+      <li
+        (mouseenter)="onHover(index)"
+        (mouseleave)="onHover(null)"
+        class="flex items-center gap-3 rounded-lg px-2 py-1.5"
+        [class.bg-ink/5]="hoveredIndex() === index"
+      >
+        <span class="size-3 shrink-0 rounded-sm" [style.background]="row.colour"></span>
+        <span class="min-w-0 flex-1 leading-tight font-semibold">{{ row.label }}</span>
+        <span class="font-bold">{{ row.amount | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+        <span class="w-10 text-right text-sm text-ink/60 dark:text-ink-dark/60">
+          {{ row.percent }}%
+        </span>
+      </li>
+    }
+  </ul>
+</div>

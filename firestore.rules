@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// Everything is closed unless a rule below opens it.
+// Each person belongs to one outlet and has a role (admin or counter), stored in users/{uid}.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // The signed-in person's own record: { role, outletId }.
+    function userRecord() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // True for anyone who works at this outlet (admin or counter).
+    function worksAt(outletId) {
+      return request.auth != null && userRecord().outletId == outletId;
+    }
+
+    // True for the owner of this outlet.
+    function isAdminAt(outletId) {
+      return worksAt(outletId) && userRecord().role == 'admin';
+    }
+
+    // The number the first order of a day must get: a Settings value, or 101 if never saved.
+    function firstOrderNumber(outletId) {
+      let settingsPath = /databases/$(database)/documents/outlets/$(outletId)/settings/general;
+      return exists(settingsPath) ? get(settingsPath).data.get('firstOrderNumber', 101) : 101;
+    }
+
+    // The owner may void orders. A counter login may only if the owner switched it on in Settings.
+    function mayVoidAt(outletId) {
+      return isAdminAt(outletId)
+        || (worksAt(outletId)
+            && userRecord().role == 'counter'
+            && get(/databases/$(database)/documents/outlets/$(outletId)/settings/general)
+                 .data.counterCanVoid == true);
+    }
+
+    // A person may read only their own record. Nobody can change it from the app:
+    // roles are set by hand in the Firebase console.
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /outlets/{outletId} {
+
+      // Menu items: everyone at the outlet reads, only the owner changes.
+      match /menu/{itemId} {
+        allow read: if worksAt(outletId);
+        allow write: if isAdminAt(outletId);
+      }
+
+      // Settings and category names: same.
+      match /settings/{settingId} {
+        allow read: if worksAt(outletId);
+        allow write: if isAdminAt(outletId);
+      }
+
+      // The last order number of each day. It may only go up by exactly one (it starts at the
+      // first order number from Settings, 101 by default).
+      match /counters/{day} {
+        allow read: if worksAt(outletId);
+        allow create: if worksAt(outletId)
+          && request.resource.data.lastNumber == firstOrderNumber(outletId);
+        allow update: if worksAt(outletId)
+          && request.resource.data.lastNumber == resource.data.lastNumber + 1;
+        allow delete: if false;
+      }
+
+      // Orders can be created and voided, never edited or deleted.
+      match /orders/{orderId} {
+        allow read: if worksAt(outletId);
+
+        // A new order must use the number the day's counter was moved to in the same step,
+        // must not arrive already voided, and must have at least one item.
+        allow create: if worksAt(outletId)
+          && request.resource.data.id == orderId
+          && !('voidedAt' in request.resource.data)
+          && request.resource.data.lines.size() > 0
+          && request.resource.data.orderNumber ==
+               getAfter(/databases/$(database)/documents/outlets/$(outletId)/counters/$(request.resource.data.isoDate))
+                 .data.lastNumber;
+
+        // Voiding sets exactly voidedAt and voidReason, once. Nothing else may change.
+        allow update: if mayVoidAt(outletId)
+          && !('voidedAt' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voidedAt', 'voidReason'])
+          && request.resource.data.voidedAt is string
+          && request.resource.data.voidReason is string;
+
+        allow delete: if false;
+      }
+    }
+  }
+}

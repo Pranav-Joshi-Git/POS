@@ -1,0 +1,124 @@
+<!-- Dark background. Tapping it closes the popup. -->
+<div class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" (click)="closed.emit()">
+  <!-- The popup itself. Clicks inside must not reach the background. -->
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="categories-title"
+    (click)="$event.stopPropagation()"
+    class="flex max-h-full w-full max-w-lg flex-col rounded-3xl bg-panel p-4 shadow-xl sm:p-6 dark:bg-panel-dark"
+  >
+    <h2 id="categories-title" class="text-xl font-extrabold">Edit categories</h2>
+
+    @if (errorText()) {
+      <p
+        class="mt-3 rounded-xl bg-danger/10 px-4 py-2 text-sm font-semibold text-danger dark:text-red-300"
+      >
+        {{ errorText() }}
+      </p>
+    }
+
+    <!-- Add a category -->
+    <div class="mt-4 flex gap-2">
+      <input
+        #newCategoryInput
+        placeholder="New category name"
+        (keydown.enter)="addCategory(newCategoryInput)"
+        [class]="inputClasses"
+      />
+      <button
+        type="button"
+        (click)="addCategory(newCategoryInput)"
+        class="min-h-12 rounded-xl bg-brand-orange px-5 font-extrabold text-ink"
+      >
+        Add
+      </button>
+    </div>
+
+    <!-- Existing categories -->
+    <div class="mt-4 min-h-0 flex-1 overflow-y-auto border-t border-line dark:border-line-dark">
+      @if (menuService.categories().length === 0) {
+        <p class="mt-6 text-center text-ink/50 dark:text-ink-dark/50">No categories yet.</p>
+      }
+
+      @for (category of menuService.categories(); track category) {
+        <div class="border-b border-line py-3 dark:border-line-dark">
+          @if (renamingCategory() === category) {
+            <!-- Renaming -->
+            <div class="flex gap-2">
+              <input
+                #renameInput
+                [value]="category"
+                (keydown.enter)="saveRename(category, renameInput.value)"
+                [class]="inputClasses"
+              />
+              <button
+                type="button"
+                (click)="saveRename(category, renameInput.value)"
+                class="min-h-12 rounded-xl bg-brand-orange px-4 font-extrabold text-ink"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                (click)="renamingCategory.set(null)"
+                class="min-h-12 rounded-xl bg-ink/5 px-4 font-bold dark:bg-white/10"
+              >
+                Cancel
+              </button>
+            </div>
+          } @else if (deletingCategory() === category) {
+            <!-- Asking before delete -->
+            <p class="text-sm font-semibold">{{ getDeleteWarning(category) }}</p>
+            <div class="mt-3 flex gap-2">
+              <button
+                type="button"
+                (click)="deletingCategory.set(null)"
+                class="min-h-11 flex-1 rounded-xl bg-ink/5 font-bold dark:bg-white/10"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                (click)="confirmDelete(category)"
+                class="min-h-11 flex-1 rounded-xl bg-danger font-extrabold text-white"
+              >
+                Delete
+              </button>
+            </div>
+          } @else {
+            <!-- Normal row -->
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p class="min-w-0 flex-1 basis-32 font-bold">{{ category }}</p>
+              <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+                {{ countItems(category) }} {{ countItems(category) === 1 ? 'item' : 'items' }}
+              </p>
+              <button
+                type="button"
+                (click)="startRename(category)"
+                class="min-h-10 rounded-xl bg-ink/5 px-4 text-sm font-bold dark:bg-white/10"
+              >
+                Rename
+              </button>
+              <button
+                type="button"
+                (click)="startDelete(category)"
+                class="min-h-10 rounded-xl px-3 text-sm font-bold text-danger hover:bg-danger/10 dark:text-red-300"
+              >
+                Delete
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <button
+      type="button"
+      (click)="closed.emit()"
+      class="mt-4 min-h-12 w-full rounded-2xl bg-ink/5 font-bold dark:bg-white/10"
+    >
+      Done
+    </button>
+  </div>
+</div>

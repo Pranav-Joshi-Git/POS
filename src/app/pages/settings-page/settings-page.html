@@ -1,0 +1,470 @@
+<div class="h-full overflow-y-auto p-3 pb-0 sm:p-4 sm:pb-0">
+  <form
+    [formGroup]="form"
+    (ngSubmit)="onSave()"
+    class="mx-auto max-w-5xl rounded-t-2xl bg-panel p-4 shadow-sm sm:p-6 dark:bg-panel-dark"
+  >
+    <h1 class="text-xl font-extrabold">Settings</h1>
+
+    <!-- Tabs. Everything is one form, so nothing typed is lost when another tab is opened. -->
+    <div
+      role="tablist"
+      class="mt-4 flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] dark:border-line-dark"
+    >
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="selectedTab() === tab.id"
+          (click)="selectedTab.set(tab.id)"
+          [class]="selectedTab() === tab.id ? selectedTabClasses : normalTabClasses"
+          class="-mb-px min-h-11 border-b-2 px-4 font-bold whitespace-nowrap"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    <div class="mt-6">
+      @switch (selectedTab()) {
+        @case ('outlet') {
+          <div class="space-y-8">
+            <!-- Outlet details -->
+            <section class="space-y-4">
+              <h2
+                class="text-xs font-bold tracking-wide text-ink/50 uppercase dark:text-ink-dark/50"
+              >
+                Outlet details (printed on the bill)
+              </h2>
+
+              <div class="grid gap-4 sm:grid-cols-2">
+                <label class="block">
+                  <span class="mb-1 block text-sm font-bold">Outlet name</span>
+                  <input formControlName="outletName" [class]="inputClasses" />
+                  @if (form.controls.outletName.touched && form.controls.outletName.invalid) {
+                    <span class="mt-1 block text-sm text-danger dark:text-red-300">
+                      Enter the outlet name.
+                    </span>
+                  }
+                </label>
+
+                <label class="block">
+                  <span class="mb-1 block text-sm font-bold">Tagline</span>
+                  <input
+                    formControlName="tagline"
+                    placeholder="e.g. By Ram Bhandaar"
+                    [class]="inputClasses"
+                  />
+                </label>
+              </div>
+
+              <label class="block">
+                <span class="mb-1 block text-sm font-bold">Address</span>
+                <textarea formControlName="address" rows="2" [class]="inputClasses"></textarea>
+              </label>
+
+              <label class="block max-w-xs">
+                <span class="mb-1 block text-sm font-bold">Phone</span>
+                <input type="tel" formControlName="phone" [class]="inputClasses" />
+              </label>
+            </section>
+
+            <!-- GST and FSSAI details -->
+            <section class="space-y-4">
+              <h2
+                class="text-xs font-bold tracking-wide text-ink/50 uppercase dark:text-ink-dark/50"
+              >
+                GST and FSSAI details (printed on the bill when filled in)
+              </h2>
+
+              <div class="grid gap-4 sm:grid-cols-2">
+                <label class="block">
+                  <span class="mb-1 block text-sm font-bold">GSTIN</span>
+                  <input formControlName="gstin" [class]="inputClasses" />
+                </label>
+
+                <label class="block">
+                  <span class="mb-1 block text-sm font-bold">FSSAI number</span>
+                  <input formControlName="fssaiNumber" [class]="inputClasses" />
+                </label>
+              </div>
+            </section>
+          </div>
+        }
+        @case ('orders') {
+          <div class="space-y-8">
+            <!-- Order types -->
+            <section class="space-y-4">
+              <h2
+                class="text-xs font-bold tracking-wide text-ink/50 uppercase dark:text-ink-dark/50"
+              >
+                Order types and charges
+              </h2>
+              <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+                Shown as buttons on the Billing screen. The charge is added once to every order of
+                that type (use 0 for no charge). A switched-off type disappears from Billing, but
+                old orders and reports keep it.
+              </p>
+
+              <div formArrayName="orderTypes" class="space-y-3">
+                @for (row of form.controls.orderTypes.controls; track row; let index = $index) {
+                  <div
+                    [formGroupName]="index"
+                    class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line p-3 dark:border-line-dark"
+                  >
+                    <input
+                      formControlName="name"
+                      placeholder="Name, e.g. Delivery"
+                      aria-label="Order type name"
+                      [class]="rowInputClasses + ' flex-1 basis-40'"
+                    />
+                    <label class="flex items-center gap-1 text-sm font-semibold">
+                      ₹
+                      <input
+                        type="number"
+                        inputmode="numeric"
+                        formControlName="charge"
+                        aria-label="Charge in rupees"
+                        [class]="rowInputClasses + ' w-20'"
+                      />
+                    </label>
+                    <label class="flex items-center gap-2 text-sm font-semibold">
+                      <input
+                        type="checkbox"
+                        formControlName="isActive"
+                        class="size-5 accent-brand-orange"
+                      />
+                      Active
+                    </label>
+                    <div class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        (click)="moveOrderType(index, -1)"
+                        [disabled]="index === 0"
+                        aria-label="Move up"
+                        class="size-10 rounded-xl bg-ink/5 font-bold disabled:opacity-30 dark:bg-white/10"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        (click)="moveOrderType(index, 1)"
+                        [disabled]="index === form.controls.orderTypes.length - 1"
+                        aria-label="Move down"
+                        class="size-10 rounded-xl bg-ink/5 font-bold disabled:opacity-30 dark:bg-white/10"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        (click)="removeOrderType(index)"
+                        aria-label="Remove"
+                        class="size-10 rounded-xl font-bold text-danger hover:bg-danger/10 dark:text-red-300"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    @if (row.controls.name.touched && row.controls.name.invalid) {
+                      <p class="w-full text-sm text-danger dark:text-red-300">Enter a name.</p>
+                    }
+                    @if (row.controls.charge.touched && row.controls.charge.invalid) {
+                      <p class="w-full text-sm text-danger dark:text-red-300">
+                        Enter the charge in whole rupees.
+                      </p>
+                    }
+                  </div>
+                }
+              </div>
+
+              <button
+                type="button"
+                (click)="addOrderType()"
+                class="min-h-11 rounded-xl bg-ink/5 px-4 text-sm font-bold dark:bg-white/10"
+              >
+                + Add order type
+              </button>
+            </section>
+
+            <!-- Payment modes -->
+            <section class="space-y-4">
+              <h2
+                class="text-xs font-bold tracking-wide text-ink/50 uppercase dark:text-ink-dark/50"
+              >
+                Payment modes
+              </h2>
+              <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+                Shown as pay buttons on the Billing screen. A switched-off mode disappears from
+                Billing, but old orders and reports keep it.
+              </p>
+
+              <div formArrayName="paymentModes" class="space-y-3">
+                @for (row of form.controls.paymentModes.controls; track row; let index = $index) {
+                  <div
+                    [formGroupName]="index"
+                    class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line p-3 dark:border-line-dark"
+                  >
+                    <input
+                      formControlName="name"
+                      placeholder="Name, e.g. Card"
+                      aria-label="Payment mode name"
+                      [class]="rowInputClasses + ' flex-1 basis-40'"
+                    />
+                    <label class="flex items-center gap-2 text-sm font-semibold">
+                      <input
+                        type="checkbox"
+                        formControlName="isActive"
+                        class="size-5 accent-brand-orange"
+                      />
+                      Active
+                    </label>
+                    <div class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        (click)="movePaymentMode(index, -1)"
+                        [disabled]="index === 0"
+                        aria-label="Move up"
+                        class="size-10 rounded-xl bg-ink/5 font-bold disabled:opacity-30 dark:bg-white/10"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        (click)="movePaymentMode(index, 1)"
+                        [disabled]="index === form.controls.paymentModes.length - 1"
+                        aria-label="Move down"
+                        class="size-10 rounded-xl bg-ink/5 font-bold disabled:opacity-30 dark:bg-white/10"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        (click)="removePaymentMode(index)"
+                        aria-label="Remove"
+                        class="size-10 rounded-xl font-bold text-danger hover:bg-danger/10 dark:text-red-300"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    @if (row.controls.name.touched && row.controls.name.invalid) {
+                      <p class="w-full text-sm text-danger dark:text-red-300">Enter a name.</p>
+                    }
+                  </div>
+                }
+              </div>
+
+              <button
+                type="button"
+                (click)="addPaymentMode()"
+                class="min-h-11 rounded-xl bg-ink/5 px-4 text-sm font-bold dark:bg-white/10"
+              >
+                + Add payment mode
+              </button>
+            </section>
+
+            <!-- Void reasons -->
+            <section class="space-y-4">
+              <h2
+                class="text-xs font-bold tracking-wide text-ink/50 uppercase dark:text-ink-dark/50"
+              >
+                Void reasons
+              </h2>
+              <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+                The choices shown when an order is voided. "Other", with a short description, is
+                always offered last. Old orders keep the reason they were voided with.
+              </p>
+
+              <label class="flex items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  formControlName="counterCanVoid"
+                  class="size-5 accent-brand-orange"
+                />
+                Counter logins can void orders (the Admin login always can)
+              </label>
+
+              <div formArrayName="voidReasons" class="space-y-3">
+                @for (
+                  reason of form.controls.voidReasons.controls;
+                  track reason;
+                  let index = $index
+                ) {
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <input
+                      [formControlName]="index"
+                      placeholder="Reason, e.g. Wrong item"
+                      aria-label="Void reason"
+                      [class]="rowInputClasses + ' flex-1 basis-40'"
+                    />
+                    <div class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        (click)="moveVoidReason(index, -1)"
+                        [disabled]="index === 0"
+                        aria-label="Move up"
+                        class="size-10 rounded-xl bg-ink/5 font-bold disabled:opacity-30 dark:bg-white/10"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        (click)="moveVoidReason(index, 1)"
+                        [disabled]="index === form.controls.voidReasons.length - 1"
+                        aria-label="Move down"
+                        class="size-10 rounded-xl bg-ink/5 font-bold disabled:opacity-30 dark:bg-white/10"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        (click)="removeVoidReason(index)"
+                        aria-label="Remove"
+                        class="size-10 rounded-xl font-bold text-danger hover:bg-danger/10 dark:text-red-300"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    @if (reason.touched && reason.invalid) {
+                      <p class="w-full text-sm text-danger dark:text-red-300">Enter a reason.</p>
+                    }
+                  </div>
+                }
+              </div>
+
+              <button
+                type="button"
+                (click)="addVoidReason()"
+                class="min-h-11 rounded-xl bg-ink/5 px-4 text-sm font-bold dark:bg-white/10"
+              >
+                + Add void reason
+              </button>
+            </section>
+          </div>
+        }
+        @case ('receipt') {
+          <!-- The footer and a sample bill that follows what is typed -->
+          <div class="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+            <section class="space-y-4">
+              <h2
+                class="text-xs font-bold tracking-wide text-ink/50 uppercase dark:text-ink-dark/50"
+              >
+                Receipt
+              </h2>
+              <label class="block">
+                <span class="mb-1 block text-sm font-bold">Footer text</span>
+                <textarea
+                  formControlName="receiptFooter"
+                  rows="2"
+                  [class]="inputClasses"
+                ></textarea>
+                <span class="mt-1 block text-sm text-ink/60 dark:text-ink-dark/60">
+                  Printed at the bottom of the customer bill.
+                </span>
+              </label>
+
+              <label class="flex items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  formControlName="printAfterOrder"
+                  class="size-5 accent-brand-orange"
+                />
+                Print the receipt as soon as an order is saved
+              </label>
+              <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+                Switch this off if you do not want a print on every order (for example while testing
+                on a computer, where it opens the browser's print window). Bills can still be
+                printed from Orders.
+              </p>
+            </section>
+
+            <section>
+              <h2
+                class="mb-3 text-xs font-bold tracking-wide text-ink/50 uppercase dark:text-ink-dark/50"
+              >
+                Receipt preview
+              </h2>
+              <pre
+                class="overflow-x-auto rounded-lg bg-white p-3 text-xs leading-snug text-black shadow-inner font-[Courier_New,monospace]"
+                >{{ previewText() }}</pre>
+              <p class="mt-2 text-sm text-ink/60 dark:text-ink-dark/60">
+                A sample order. Your real bills print in this layout.
+              </p>
+              <a
+                routerLink="/print-test"
+                class="mt-3 inline-block min-h-10 rounded-xl bg-ink/5 px-4 py-2.5 text-sm font-bold dark:bg-white/10"
+              >
+                Printer test page
+              </a>
+            </section>
+          </div>
+        }
+        @case ('advanced') {
+          <!-- Numbers that used to be fixed in the code. Each one explains what changing it does. -->
+          <section class="space-y-5">
+            <h2 class="text-xs font-bold tracking-wide text-ink/50 uppercase dark:text-ink-dark/50">
+              Advanced
+            </h2>
+            <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+              The starting values suit a 58mm printer and about 200 orders a day. Read the note
+              under a value before changing it.
+            </p>
+
+            @for (field of advancedFields; track field.name) {
+              <div class="max-w-xl">
+                <label class="block">
+                  <span class="mb-1 block text-sm font-bold">{{ field.label }}</span>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    [formControlName]="field.name"
+                    [class]="inputClasses"
+                  />
+                </label>
+                @if (form.controls[field.name].invalid) {
+                  <p class="mt-1 text-sm text-danger dark:text-red-300">
+                    Enter a whole number from {{ field.min }} to {{ field.max }}.
+                  </p>
+                }
+                <p class="mt-1 text-sm text-ink/60 dark:text-ink-dark/60">{{ field.impact }}</p>
+              </div>
+            }
+
+            <button
+              type="button"
+              (click)="restoreAdvancedDefaults()"
+              class="min-h-11 rounded-xl bg-ink/5 px-4 text-sm font-bold dark:bg-white/10"
+            >
+              Restore starting values
+            </button>
+          </section>
+        }
+      }
+    </div>
+
+    <!-- Save: stays at the bottom of the screen on every tab -->
+    <div
+      class="sticky bottom-0 z-10 -mx-4 mt-8 -mb-4 flex items-center gap-4 border-t border-line bg-panel px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 dark:border-line-dark dark:bg-panel-dark"
+    >
+      <button
+        type="submit"
+        class="min-h-12 rounded-xl bg-brand-orange px-8 font-extrabold text-ink"
+      >
+        Save settings
+      </button>
+
+      @if (statusMessage(); as message) {
+        <p
+          [class]="
+            message.isError
+              ? 'text-danger dark:text-red-300'
+              : 'text-emerald-700 dark:text-emerald-300'
+          "
+          class="text-sm font-semibold"
+        >
+          {{ message.text }}
+        </p>
+      }
+    </div>
+  </form>
+</div>

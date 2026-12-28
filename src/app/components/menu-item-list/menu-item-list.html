@@ -1,0 +1,57 @@
+@if (items().length === 0) {
+  <p class="mt-10 text-center text-ink/50 dark:text-ink-dark/50">
+    No items yet. Add one using the form, or load the default menu.
+  </p>
+}
+
+@for (group of groups(); track group.name) {
+  <h3
+    class="mt-4 mb-1 text-xs font-bold tracking-wide text-ink/50 uppercase first:mt-0 dark:text-ink-dark/50"
+  >
+    {{ group.name }}
+  </h3>
+
+  @for (item of group.items; track item.id) {
+    <div
+      class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3 dark:border-line-dark"
+    >
+      <div class="min-w-0 flex-1 basis-40">
+        <p class="font-bold">{{ item.name }}</p>
+        @if (item.description) {
+          <p class="text-sm text-ink/60 dark:text-ink-dark/60">{{ item.description }}</p>
+        }
+      </div>
+
+      <p class="w-16 text-right font-extrabold">
+        {{ item.price | currency: 'INR' : 'symbol' : '1.0-0' }}
+      </p>
+
+      <div class="flex w-full items-center gap-2 sm:w-auto">
+        <button
+          type="button"
+          (click)="availabilityToggled.emit(item)"
+          [class]="item.available ? availableClasses : soldOutClasses"
+          class="min-h-10 w-24 rounded-xl text-sm font-bold"
+        >
+          {{ item.available ? 'Available' : 'Sold out' }}
+        </button>
+
+        <button
+          type="button"
+          (click)="editRequested.emit(item)"
+          class="min-h-10 rounded-xl bg-ink/5 px-4 text-sm font-bold dark:bg-white/10"
+        >
+          Edit
+        </button>
+
+        <button
+          type="button"
+          (click)="deleteRequested.emit(item)"
+          class="min-h-10 rounded-xl px-3 text-sm font-bold text-danger hover:bg-danger/10 dark:text-red-300"
+        >
+          Delete
+        </button>
+      </div>
+    </div>
+  }
+}

@@ -1,0 +1,86 @@
+<div
+  class="flex h-full flex-col gap-3 overflow-y-auto p-3 lg:grid lg:grid-cols-[1fr_22rem] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 lg:overflow-visible lg:p-4"
+>
+  <!-- Left: toolbar and item list -->
+  <section
+    class="flex flex-col rounded-2xl bg-panel p-4 shadow-sm lg:min-h-0 lg:p-5 dark:bg-panel-dark"
+  >
+    <div class="flex flex-wrap items-center gap-2">
+      <h1 class="mr-auto text-xl font-extrabold">Menu</h1>
+
+      @if (menuService.items().length === 0) {
+        <button
+          type="button"
+          (click)="onLoadDefaultMenu()"
+          class="min-h-10 rounded-xl bg-brand-orange px-4 text-sm font-extrabold text-ink"
+        >
+          Load default menu
+        </button>
+      }
+
+      <button
+        type="button"
+        (click)="importFile.click()"
+        class="min-h-10 rounded-xl bg-ink/5 px-4 text-sm font-bold dark:bg-white/10"
+      >
+        Import (.json)
+      </button>
+      <input
+        #importFile
+        type="file"
+        accept=".json,application/json"
+        class="hidden"
+        (change)="onImportFileChosen($event)"
+      />
+
+      <button
+        type="button"
+        (click)="onExport()"
+        [disabled]="menuService.items().length === 0"
+        class="min-h-10 rounded-xl bg-ink/5 px-4 text-sm font-bold disabled:opacity-40 dark:bg-white/10"
+      >
+        Export (.json)
+      </button>
+    </div>
+
+    @if (statusMessage(); as message) {
+      <p
+        [class]="
+          message.isError
+            ? 'bg-danger/10 text-danger dark:text-red-300'
+            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+        "
+        class="mt-3 rounded-xl px-4 py-2 text-sm font-semibold"
+      >
+        {{ message.text }}
+      </p>
+    }
+
+    <div class="mt-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+      <app-menu-item-list
+        [items]="menuService.items()"
+        [categories]="menuService.categories()"
+        (editRequested)="onEdit($event)"
+        (deleteRequested)="onDelete($event)"
+        (availabilityToggled)="onAvailabilityToggled($event)"
+      />
+    </div>
+  </section>
+
+  <!-- Right: add / edit form -->
+  <aside
+    class="rounded-2xl bg-panel p-4 shadow-sm lg:min-h-0 lg:overflow-y-auto lg:p-5 dark:bg-panel-dark"
+  >
+    <app-menu-item-form
+      [editingItem]="editingItem()"
+      [categories]="menuService.categories()"
+      (saved)="onSaved($event)"
+      (cancelled)="onCancelEdit()"
+      (editCategoriesRequested)="openCategoryDialog()"
+    />
+  </aside>
+</div>
+
+@if (isCategoryDialogOpen()) {
+  <app-category-manager-dialog (closed)="closeCategoryDialog()" />
+}

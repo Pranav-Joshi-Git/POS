@@ -1,0 +1,22 @@
+@if (loadError() !== '') {
+  <div
+    role="alert"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2 bg-danger/10 px-4 py-2 text-sm text-danger dark:text-red-300"
+  >
+    <p class="flex-1 basis-60 font-semibold">Could not load the data. {{ loadError() }}</p>
+    <button
+      type="button"
+      (click)="retry()"
+      class="min-h-9 rounded-xl bg-danger px-4 font-bold text-white"
+    >
+      Retry
+    </button>
+  </div>
+}
+
+@if (isReadWarning()) {
+  <div role="status" class="bg-brand-yellow/30 px-4 py-2 text-sm font-semibold">
+    About {{ readCounter.readsToday() }} of {{ readCounter.limit }} free database reads used today
+    on this device. If the limit is reached, the app stops working until about 1:30 PM IST.
+  </div>
+}

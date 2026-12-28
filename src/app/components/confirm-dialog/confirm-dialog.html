@@ -1,0 +1,37 @@
+@if (confirmService.request(); as request) {
+  <!-- Dark background. Tapping it cancels. -->
+  <div
+    class="fixed inset-0 z-60 grid place-items-center bg-black/50 p-4"
+    (click)="confirmService.answer(false)"
+  >
+    <!-- The popup itself. Clicks inside must not reach the background. -->
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title"
+      (click)="$event.stopPropagation()"
+      class="w-full max-w-sm rounded-3xl bg-panel p-6 shadow-xl dark:bg-panel-dark"
+    >
+      <h2 id="confirm-title" class="text-xl font-extrabold">{{ request.title }}</h2>
+      <p class="mt-2 text-ink/70 dark:text-ink-dark/70">{{ request.message }}</p>
+
+      <div class="mt-6 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          (click)="confirmService.answer(false)"
+          class="min-h-12 rounded-2xl bg-ink/5 font-bold dark:bg-white/10"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          (click)="confirmService.answer(true)"
+          [class]="request.isDanger ? dangerClasses : normalClasses"
+          class="min-h-12 rounded-2xl font-extrabold"
+        >
+          {{ request.confirmLabel }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

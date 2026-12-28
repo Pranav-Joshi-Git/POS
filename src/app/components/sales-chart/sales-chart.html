@@ -1,0 +1,120 @@
+<div class="flex items-center justify-between gap-3">
+  <h2 class="text-lg font-extrabold">Daily sales</h2>
+  <button
+    type="button"
+    (click)="toggleTable()"
+    class="min-h-10 rounded-xl border border-line px-4 text-sm font-bold dark:border-line-dark"
+  >
+    {{ isTableShown() ? 'Show chart' : 'Show table' }}
+  </button>
+</div>
+
+@if (isTableShown()) {
+  <!-- The same numbers as a table -->
+  <div class="mt-3 max-h-80 overflow-y-auto">
+    <table class="w-full text-left">
+      <thead class="text-xs font-bold tracking-wide text-ink/50 uppercase dark:text-ink-dark/50">
+        <tr>
+          <th class="py-2 font-bold">Day</th>
+          <th class="py-2 text-right font-bold">Orders</th>
+          <th class="py-2 text-right font-bold">Sales</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (bar of bars(); track bar.isoDate) {
+          <tr class="border-t border-line dark:border-line-dark">
+            <td class="py-2">{{ bar.dateText }}</td>
+            <td class="py-2 text-right">{{ bar.orderCount }}</td>
+            <td class="py-2 text-right font-bold">
+              {{ bar.sales | currency: 'INR' : 'symbol' : '1.0-0' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <div class="mt-5 flex">
+    <!-- Numbers on the left of the grid lines -->
+    <div class="relative h-44 w-10 shrink-0">
+      @for (tick of ticks(); track tick.percent) {
+        <span
+          class="absolute right-2 translate-y-1/2 text-xs text-ink/60 dark:text-ink-dark/60"
+          [style.bottom.%]="tick.percent"
+        >
+          {{ tick.text }}
+        </span>
+      }
+    </div>
+
+    <div class="min-w-0 flex-1">
+      <!-- Grid lines and columns -->
+      <div class="relative h-44">
+        @for (tick of ticks(); track tick.percent) {
+          <div
+            class="absolute inset-x-0 border-t border-line dark:border-line-dark"
+            [style.bottom.%]="tick.percent"
+          ></div>
+        }
+
+        <div class="absolute inset-0 flex items-end gap-0.5">
+          @for (bar of bars(); track bar.isoDate) {
+            <!-- The whole column is the hover and tap area -->
+            <div class="group relative flex h-full min-w-0 flex-1 items-end justify-center">
+              <button
+                type="button"
+                class="absolute inset-0 cursor-default"
+                [attr.aria-label]="
+                  bar.dateText + ': ' + bar.sales + ' rupees, ' + bar.orderCount + ' orders'
+                "
+              ></button>
+
+              <div
+                class="w-full max-w-6 rounded-t-[4px] bg-brand-orange group-hover:opacity-80 group-focus-within:opacity-80"
+                [style.height.%]="bar.heightPercent"
+              ></div>
+
+              <!-- The best day has its amount written above its column -->
+              @if (bar.isPeak) {
+                <span
+                  class="pointer-events-none absolute left-1/2 -translate-x-1/2 text-xs font-bold whitespace-nowrap"
+                  [style.bottom]="'calc(' + bar.heightPercent + '% + 0.25rem)'"
+                >
+                  {{ bar.sales | currency: 'INR' : 'symbol' : '1.0-0' }}
+                </span>
+              }
+
+              <!-- Details shown on hover or tap -->
+              <div
+                class="pointer-events-none absolute z-10 hidden rounded-lg border border-line bg-panel px-3 py-2 text-sm whitespace-nowrap shadow-lg group-focus-within:block group-hover:block dark:border-line-dark dark:bg-panel-dark"
+                [class]="bar.tooltipPosition"
+                [style.bottom]="'calc(' + bar.heightPercent + '% + 0.25rem)'"
+              >
+                <p class="font-bold">{{ bar.dateText }}</p>
+                <p>{{ bar.sales | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
+                <p class="text-ink/60 dark:text-ink-dark/60">
+                  {{ bar.orderCount }} {{ bar.orderCount === 1 ? 'order' : 'orders' }}
+                </p>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Dates under the columns. Only some are written, so they never touch. -->
+      <div class="mt-1 flex h-5 gap-0.5">
+        @for (bar of bars(); track bar.isoDate) {
+          <div class="relative min-w-0 flex-1">
+            @if (bar.showDateLabel) {
+              <span
+                class="absolute left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-ink/60 dark:text-ink-dark/60"
+              >
+                {{ bar.dateText }}
+              </span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,79 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+  <h2 class="text-lg font-extrabold">{{ editingItem() ? 'Edit item' : 'Add item' }}</h2>
+
+  <div>
+    <div class="mb-1 flex items-center justify-between">
+      <span class="text-sm font-bold">Category</span>
+      <button
+        type="button"
+        (click)="editCategoriesRequested.emit()"
+        class="rounded-lg px-2 py-1 text-sm font-bold text-brand-red hover:bg-brand-orange/10 dark:text-brand-orange"
+      >
+        Edit categories
+      </button>
+    </div>
+    <app-select-dropdown
+      [options]="categoryOptions()"
+      [value]="selectedCategory()"
+      (valueChange)="form.controls.category.setValue($event)"
+    />
+  </div>
+
+  <label class="block">
+    <span class="mb-1 block text-sm font-bold">Item name</span>
+    <input formControlName="name" placeholder="e.g. Classic CrunchX" [class]="inputClasses" />
+    @if (form.controls.name.touched && form.controls.name.invalid) {
+      <span class="mt-1 block text-sm text-danger dark:text-red-300">Enter a name.</span>
+    }
+  </label>
+
+  <label class="block">
+    <span class="mb-1 block text-sm font-bold">
+      Description <span class="font-normal text-ink/50 dark:text-ink-dark/50">(optional)</span>
+    </span>
+    <input
+      formControlName="description"
+      placeholder="e.g. Classic + Chaas + Salted Fries"
+      [class]="inputClasses"
+    />
+  </label>
+
+  <label class="block">
+    <span class="mb-1 block text-sm font-bold">Price (₹)</span>
+    <input
+      type="number"
+      inputmode="numeric"
+      formControlName="price"
+      placeholder="e.g. 50"
+      [class]="inputClasses"
+    />
+    @if (form.controls.price.touched && form.controls.price.invalid) {
+      <span class="mt-1 block text-sm text-danger dark:text-red-300">
+        Enter the price in whole rupees.
+      </span>
+    }
+  </label>
+
+  <label class="flex items-center gap-3">
+    <input type="checkbox" formControlName="available" class="size-5 accent-brand-orange" />
+    <span class="font-bold">Available today</span>
+  </label>
+
+  <div class="flex gap-2 pt-2">
+    @if (editingItem()) {
+      <button
+        type="button"
+        (click)="cancelled.emit()"
+        class="min-h-12 flex-1 rounded-xl bg-ink/5 font-bold dark:bg-white/10"
+      >
+        Cancel
+      </button>
+    }
+    <button
+      type="submit"
+      class="min-h-12 flex-[2] rounded-xl bg-brand-orange font-extrabold text-ink"
+    >
+      {{ editingItem() ? 'Save changes' : 'Add item' }}
+    </button>
+  </div>
+</form>

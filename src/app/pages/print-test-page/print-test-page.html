@@ -1,0 +1,45 @@
+<div class="h-full overflow-y-auto">
+  <div class="mx-auto max-w-xl space-y-6 p-4 md:p-8">
+    <div>
+      <h1 class="text-2xl font-bold">Printer test</h1>
+      <p class="mt-1 text-sm text-ink/70 dark:text-ink-dark/70">
+        @if (isAndroid) {
+          Install the RawBT app, pair the printer inside RawBT, then tap a RawBT button below.
+        } @else {
+          RawBT only works on Android. On this device use the browser print buttons.
+        }
+      </p>
+    </div>
+
+    @for (
+      test of [
+        { title: '1. Ruler (checks the width)', text: rulerText() },
+        { title: '2. Sample receipt (KOT, tear gap, bill)', text: sampleText() },
+      ];
+      track test.title
+    ) {
+      <section class="space-y-3 rounded-2xl bg-panel p-4 dark:bg-panel-dark">
+        <h2 class="font-bold">{{ test.title }}</h2>
+        <pre
+          class="overflow-x-auto rounded-lg bg-white p-3 text-xs leading-snug text-black shadow-inner font-[Courier_New,monospace]"
+          >{{ test.text }}</pre>
+        <div class="flex flex-wrap gap-3">
+          <button
+            type="button"
+            (click)="printWithRawBt(test.text)"
+            class="min-h-12 flex-1 rounded-xl bg-brand-orange px-4 font-bold text-white"
+          >
+            Print with RawBT
+          </button>
+          <button
+            type="button"
+            (click)="printWithBrowser(test.text)"
+            class="min-h-12 flex-1 rounded-xl bg-ink/10 px-4 font-bold dark:bg-white/10"
+          >
+            Print with browser
+          </button>
+        </div>
+      </section>
+    }
+  </div>
+</div>

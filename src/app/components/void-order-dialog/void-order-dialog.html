@@ -1,0 +1,56 @@
+<!-- Dark background. Tapping it cancels. -->
+<div class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" (click)="cancelled.emit()">
+  <!-- The popup itself. Clicks inside must not reach the background. -->
+  <div
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="void-title"
+    (click)="$event.stopPropagation()"
+    class="w-full max-w-sm rounded-3xl bg-panel p-6 shadow-xl dark:bg-panel-dark"
+  >
+    <h2 id="void-title" class="text-xl font-extrabold">Void order #{{ orderNumber() }}?</h2>
+    <p class="mt-2 text-ink/70 dark:text-ink-dark/70">
+      The order stays on record but is not counted in the totals. This cannot be undone.
+    </p>
+
+    <div class="mt-4">
+      <span class="mb-1 block text-sm font-bold">Reason</span>
+      <app-select-dropdown
+        [options]="reasonOptions()"
+        [value]="selectedReason()"
+        placeholder="Select a reason"
+        (valueChange)="selectedReason.set($event)"
+      />
+    </div>
+
+    @if (selectedReason() === otherReason) {
+      <label class="mt-3 block">
+        <span class="mb-1 block text-sm font-bold">Describe the reason</span>
+        <input
+          #otherInput
+          (input)="otherText.set(otherInput.value)"
+          placeholder="e.g. Spilled on the way"
+          [class]="inputClasses"
+        />
+      </label>
+    }
+
+    <div class="mt-6 grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        (click)="cancelled.emit()"
+        class="min-h-12 rounded-2xl bg-ink/5 font-bold dark:bg-white/10"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        (click)="onConfirm()"
+        [disabled]="!canConfirm()"
+        class="min-h-12 rounded-2xl bg-danger font-extrabold text-white disabled:opacity-40"
+      >
+        Void order
+      </button>
+    </div>
+  </div>
+</div>
