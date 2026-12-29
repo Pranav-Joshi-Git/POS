@@ -73,9 +73,9 @@ export class OrdersPage {
 
   // The bill panel. Wide screens: always on the right. Phones: shown over the list once an order is tapped.
   protected readonly billOpenClasses =
-    'fixed inset-0 z-40 overflow-y-auto bg-surface p-4 lg:static lg:z-auto lg:min-h-0 lg:rounded-2xl lg:bg-panel lg:shadow-sm dark:bg-surface-dark lg:dark:bg-panel-dark';
+    'fixed inset-0 z-40 overflow-y-auto bg-surface p-4 lg:static lg:z-auto lg:min-h-0 lg:rounded-2xl lg:bg-panel lg:shadow-soft dark:bg-surface-dark lg:dark:bg-panel-dark';
   protected readonly billClosedClasses =
-    'hidden lg:block lg:min-h-0 lg:overflow-y-auto lg:rounded-2xl lg:bg-panel lg:p-4 lg:shadow-sm lg:dark:bg-panel-dark';
+    'hidden lg:block lg:min-h-0 lg:overflow-y-auto lg:rounded-2xl lg:bg-panel lg:p-4 lg:shadow-soft lg:dark:bg-panel-dark';
 
   // True while the "Void order" popup is open.
   protected readonly isVoidOpen = signal(false);
