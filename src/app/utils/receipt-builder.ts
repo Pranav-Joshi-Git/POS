@@ -1,6 +1,11 @@
 import { Order, OrderLine, isVoided } from '../models/order.model';
 import { Settings } from '../models/settings.model';
+import { formatPercent } from './order-amounts';
 import { formatIstDate, formatIstTime } from './ist-date';
+import { getBillLineAmounts } from './line-prices';
+
+// How far the item description is indented under the item name.
+const DESCRIPTION_INDENT = '    ';
 
 // Builds everything that is printed for one order: the kitchen slip, a gap to tear along,
 // then the customer bill. Every line is at most settings.receiptWidth characters.
@@ -28,6 +33,7 @@ export function buildKotLines(order: Order, width: number): string[] {
 
   for (const orderLine of order.lines) {
     lines.push(...wrapWithPrefix(`${orderLine.quantity} x `, orderLine.name, width));
+    lines.push(...buildDescriptionLines(orderLine, width));
   }
   return lines;
 }
@@ -66,16 +72,17 @@ export function buildBillLines(order: Order, settings: Settings): string[] {
   lines.push(dashLine);
 
   // Items
-  for (const orderLine of order.lines) {
-    lines.push(...buildItemLines(orderLine, width));
-  }
+  const lineAmounts = getBillLineAmounts(order);
+  order.lines.forEach((orderLine, index) => {
+    lines.push(...buildItemLines(orderLine, lineAmounts[index], width));
+    if (settings.printItemDescriptions) {
+      lines.push(...buildDescriptionLines(orderLine, width));
+    }
+  });
   lines.push(dashLine);
 
   // Totals
-  if (order.extraCharge > 0) {
-    lines.push(leftAndRight(`${order.orderTypeName} Charge`, `Rs.${order.extraCharge}`, width));
-  }
-  lines.push(leftAndRight('GRAND TOTAL', `Rs.${order.total}`, width));
+  lines.push(...buildTotalLines(order, width));
   lines.push(dashLine);
 
   // Footer, then empty lines so the text clears the printer's tear bar
@@ -85,10 +92,45 @@ export function buildBillLines(order: Order, settings: Settings): string[] {
   return lines;
 }
 
+// The amounts at the bottom of the bill. With GST: the items before GST, CGST, SGST, then the order
+// type charge (never taxed), round off and the grand total. Lines that do not apply are left out.
+function buildTotalLines(order: Order, width: number): string[] {
+  const lines: string[] = [];
+  const gst = order.gst;
+
+  if (gst !== undefined) {
+    // Each of CGST and SGST is half of the full rate, e.g. 2.5% each for 5% GST.
+    const halfRate = formatPercent(gst.percent / 2);
+    lines.push(leftAndRight('Items (before GST)', rupees(gst.taxableAmount), width));
+    lines.push(leftAndRight(`CGST ${halfRate}%`, rupees(gst.cgst), width));
+    lines.push(leftAndRight(`SGST ${halfRate}%`, rupees(gst.sgst), width));
+  } else if (order.extraCharge > 0) {
+    // The subtotal only helps when something is added to it.
+    lines.push(leftAndRight('Subtotal', rupees(order.subtotal), width));
+  }
+
+  if (order.extraCharge > 0) {
+    lines.push(leftAndRight(`${order.orderTypeName} Charge`, rupees(order.extraCharge), width));
+  }
+
+  if (order.roundOff !== undefined && order.roundOff !== 0) {
+    lines.push(leftAndRight('Round off', rupees(order.roundOff), width));
+  }
+
+  lines.push(leftAndRight('GRAND TOTAL', rupees(order.total), width));
+  return lines;
+}
+
+// An amount as printed: "Rs.65" for whole rupees and "Rs.1.75" when there are paise.
+function rupees(amount: number): string {
+  const text = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+  return `Rs.${text}`;
+}
+
 // One item on the bill: "2x Name        Rs.130". A long name wraps onto more lines.
-function buildItemLines(orderLine: OrderLine, width: number): string[] {
+function buildItemLines(orderLine: OrderLine, lineAmount: number, width: number): string[] {
   const prefix = `${orderLine.quantity}x `;
-  const amount = `Rs.${orderLine.quantity * orderLine.unitPrice}`;
+  const amount = rupees(lineAmount);
 
   // Room left for the name once the quantity, amount and one space are taken out.
   const nameWidth = Math.max(width - prefix.length - amount.length - 1, 8);
@@ -100,6 +142,16 @@ function buildItemLines(orderLine: OrderLine, width: number): string[] {
     lines.push(' '.repeat(prefix.length) + nameLine);
   }
   return lines;
+}
+
+// The item description (for example what is in a combo), indented under the item. Nothing when
+// the item has no description.
+function buildDescriptionLines(orderLine: OrderLine, width: number): string[] {
+  const description = orderLine.description?.trim() ?? '';
+  if (description === '') {
+    return [];
+  }
+  return wrapWithPrefix(DESCRIPTION_INDENT, description, width);
 }
 
 // Puts `left` at the start of the line and `right` at the end, e.g. "GRAND TOTAL        Rs.170".

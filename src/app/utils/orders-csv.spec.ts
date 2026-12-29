@@ -27,15 +27,38 @@ describe('buildOrdersCsv', () => {
     const lines = buildOrdersCsv([makeOrder(), makeOrder({ orderNumber: 102 })]).split('\r\n');
     expect(lines).toHaveLength(3);
     expect(lines[0]).toBe(
-      'Order no,Date,Time,Order type,Payment,Items,Subtotal,Extra charge,Total,Status,Void reason',
+      'Order no,Date,Time,Order type,Payment,Items,Subtotal,Extra charge,Taxable value,CGST,SGST,Round off,Total,Status,Void reason,Billed by,Voided by',
     );
   });
 
   it('writes the order with its items, amounts and time in IST', () => {
     const row = buildOrdersCsv([makeOrder()]).split('\r\n')[1];
     expect(row).toBe(
-      '101,2026-12-28,02:14 PM,Takeaway,UPI,2 x Classic CrunchX; 1 x Masala Chaas,165,5,170,Sold,',
+      '101,2026-12-28,02:14 PM,Takeaway,UPI,2 x Classic CrunchX; 1 x Masala Chaas,165,5,0,0,0,0,170,Sold,,,',
     );
+  });
+
+  it('writes the GST and round off of an order', () => {
+    const row = buildOrdersCsv([
+      makeOrder({
+        gst: { percent: 5, pricesIncludeGst: false, taxableAmount: 186.5, cgst: 4.66, sgst: 4.67 },
+        roundOff: -0.33,
+        total: 196,
+      }),
+    ]).split('\r\n')[1];
+    expect(row).toContain(',165,5,186.5,4.66,4.67,-0.33,196,Sold,');
+  });
+
+  it('writes who billed and who voided the order', () => {
+    const row = buildOrdersCsv([
+      makeOrder({
+        billedBy: 'counter1@example.com',
+        voidedAt: '2026-12-28T09:00:00.000Z',
+        voidReason: 'Wrong item',
+        voidedBy: 'admin@example.com',
+      }),
+    ]).split('\r\n')[1];
+    expect(row).toContain(',Voided,Wrong item,counter1@example.com,admin@example.com');
   });
 
   it('marks a voided order and keeps its reason', () => {

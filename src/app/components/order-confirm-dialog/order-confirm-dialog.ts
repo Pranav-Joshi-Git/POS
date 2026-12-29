@@ -1,5 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, output } from '@angular/core';
+import { BillBreakdown } from '../bill-breakdown/bill-breakdown';
 import { OptionPicker, PickerOption } from '../option-picker/option-picker';
 import { CartService } from '../../services/cart.service';
 import { SettingsService } from '../../services/settings.service';
@@ -8,7 +9,7 @@ import { SettingsService } from '../../services/settings.service';
 // Tapping outside the popup or pressing Escape cancels; only "Confirm & Print" confirms.
 @Component({
   selector: 'app-order-confirm-dialog',
-  imports: [CurrencyPipe, OptionPicker],
+  imports: [CurrencyPipe, BillBreakdown, OptionPicker],
   templateUrl: './order-confirm-dialog.html',
   host: { '(document:keydown.escape)': 'cancelled.emit()' },
 })

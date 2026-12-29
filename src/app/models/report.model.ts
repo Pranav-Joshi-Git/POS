@@ -41,6 +41,8 @@ export interface Report {
   paymentSales: GroupSales[]; // sales by payment mode, biggest first
   orderTypeSales: GroupSales[]; // sales by order type, biggest first
   extraCharges: number; // total of the order type charges collected (already part of the sales)
+  cgst: number; // CGST collected on the orders of the range (already part of the sales)
+  sgst: number; // SGST collected on the orders of the range (already part of the sales)
   voidedCount: number;
   voidedValue: number;
   voidReasons: VoidReasonCount[];

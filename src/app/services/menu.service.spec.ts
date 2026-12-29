@@ -34,6 +34,28 @@ describe('MenuService categories', () => {
     expect(service.categories()).toEqual(['CrunchX', 'Fries']);
   });
 
+  it('moves a category up and down, and ignores a move past the ends', async () => {
+    const service = await createService([], ['CrunchX', 'Fries', 'Drinks']);
+
+    await service.moveCategory('Fries', -1);
+    expect(service.categories()).toEqual(['Fries', 'CrunchX', 'Drinks']);
+
+    await service.moveCategory('CrunchX', 1);
+    expect(service.categories()).toEqual(['Fries', 'Drinks', 'CrunchX']);
+
+    await service.moveCategory('Fries', -1);
+    await service.moveCategory('CrunchX', 1);
+    expect(service.categories()).toEqual(['Fries', 'Drinks', 'CrunchX']);
+  });
+
+  it('keeps the new order after the menu is loaded again', async () => {
+    const service = await createService([makeItem('a', 'CrunchX')], ['CrunchX', 'Fries']);
+    await service.moveCategory('Fries', -1);
+
+    await service.loadMenu();
+    expect(service.categories()).toEqual(['Fries', 'CrunchX']);
+  });
+
   it('rejects an empty name and a name that already exists in any capitals', async () => {
     const service = await createService([], ['CrunchX']);
     await expect(service.addCategory('   ')).rejects.toThrow('Enter a category name');

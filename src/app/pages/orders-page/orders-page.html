@@ -89,6 +89,11 @@
     @if (selectedOrder() === null) {
       <p class="text-sm text-ink/50 dark:text-ink-dark/50">Tap an order to see its bill.</p>
     } @else {
+      @if (selectedOrder()!.billedBy) {
+        <p class="mb-3 text-sm text-ink/60 dark:text-ink-dark/60">
+          Billed by {{ selectedOrder()!.billedBy }}
+        </p>
+      }
       <button
         type="button"
         (click)="printBill()"
@@ -111,6 +116,9 @@
           Voided.
           @if (selectedOrder()!.voidReason) {
             Reason: {{ selectedOrder()!.voidReason }}
+          }
+          @if (selectedOrder()!.voidedBy) {
+            Voided by {{ selectedOrder()!.voidedBy }}.
           }
         </p>
       }

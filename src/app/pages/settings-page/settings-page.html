@@ -128,12 +128,8 @@
                         [class]="rowInputClasses + ' w-20'"
                       />
                     </label>
-                    <label class="flex items-center gap-2 text-sm font-semibold">
-                      <input
-                        type="checkbox"
-                        formControlName="isActive"
-                        class="size-5 accent-brand-orange"
-                      />
+                    <label class="flex items-center gap-3 text-sm font-semibold">
+                      <app-toggle-switch formControlName="isActive" />
                       Active
                     </label>
                     <div class="flex items-center gap-1">
@@ -210,12 +206,8 @@
                       aria-label="Payment mode name"
                       [class]="rowInputClasses + ' flex-1 basis-40'"
                     />
-                    <label class="flex items-center gap-2 text-sm font-semibold">
-                      <input
-                        type="checkbox"
-                        formControlName="isActive"
-                        class="size-5 accent-brand-orange"
-                      />
+                    <label class="flex items-center gap-3 text-sm font-semibold">
+                      <app-toggle-switch formControlName="isActive" />
                       Active
                     </label>
                     <div class="flex items-center gap-1">
@@ -263,6 +255,71 @@
               </button>
             </section>
 
+            <!-- GST -->
+            <section class="space-y-4">
+              <h2
+                class="text-xs font-bold tracking-wide text-ink/50 uppercase dark:text-ink-dark/50"
+              >
+                GST
+              </h2>
+              <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+                Turn this on only if the outlet is registered for GST and is allowed to collect it
+                from customers. The bill then shows the GST split into CGST and SGST (half each).
+              </p>
+
+              <label class="flex items-center gap-3 text-sm font-semibold">
+                <app-toggle-switch formControlName="gstEnabled" />
+                Add GST to bills
+              </label>
+
+              @if (gstIsOn()) {
+                @if (gstinIsMissing()) {
+                  <p
+                    class="rounded-xl bg-brand-yellow/20 p-3 text-sm font-semibold text-ink dark:text-ink-dark"
+                  >
+                    Your GSTIN is empty. Enter it on the Outlet tab so it prints on the bill.
+                  </p>
+                }
+
+                <label class="block max-w-xs">
+                  <span class="mb-1 block text-sm font-bold">GST rate (%)</span>
+                  <input
+                    type="number"
+                    inputmode="decimal"
+                    step="0.01"
+                    formControlName="gstPercent"
+                    [class]="inputClasses"
+                  />
+                  @if (form.controls.gstPercent.touched && form.controls.gstPercent.invalid) {
+                    <span class="mt-1 block text-sm text-danger dark:text-red-300">
+                      Enter a rate from 0 to 40, for example 5.
+                    </span>
+                  }
+                </label>
+
+                <label class="flex items-start gap-3 text-sm font-semibold">
+                  <app-toggle-switch formControlName="pricesIncludeGst" />
+                  <span class="pt-1">
+                    Menu prices include GST
+                    <span class="block font-normal text-ink/60 dark:text-ink-dark/60">
+                      @if (pricesIncludeGstIsOn()) {
+                        The price on the menu is what the customer pays. The bill shows how much of
+                        it is GST.
+                      } @else {
+                        GST is added on top of the menu price.
+                      }
+                    </span>
+                  </span>
+                </label>
+
+                <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+                  The total is rounded to the nearest rupee, with a "Round off" line on the bill.
+                  Changing these settings affects new orders only: old orders keep the GST they were
+                  saved with. The sample bill on the Receipt tab shows how it will look.
+                </p>
+              }
+            </section>
+
             <!-- Void reasons -->
             <section class="space-y-4">
               <h2
@@ -275,12 +332,8 @@
                 always offered last. Old orders keep the reason they were voided with.
               </p>
 
-              <label class="flex items-center gap-2 text-sm font-semibold">
-                <input
-                  type="checkbox"
-                  formControlName="counterCanVoid"
-                  class="size-5 accent-brand-orange"
-                />
+              <label class="flex items-center gap-3 text-sm font-semibold">
+                <app-toggle-switch formControlName="counterCanVoid" />
                 Counter logins can void orders (the Admin login always can)
               </label>
 
@@ -363,12 +416,19 @@
                 </span>
               </label>
 
-              <label class="flex items-center gap-2 text-sm font-semibold">
-                <input
-                  type="checkbox"
-                  formControlName="printAfterOrder"
-                  class="size-5 accent-brand-orange"
-                />
+              <label class="flex items-start gap-3 text-sm font-semibold">
+                <app-toggle-switch formControlName="printItemDescriptions" />
+                <span class="pt-1">
+                  Print item descriptions on the bill
+                  <span class="block font-normal text-ink/60 dark:text-ink-dark/60">
+                    Shows what is in each item, for example the parts of a combo, under its name.
+                    The kitchen slip always shows them.
+                  </span>
+                </span>
+              </label>
+
+              <label class="flex items-center gap-3 text-sm font-semibold">
+                <app-toggle-switch formControlName="printAfterOrder" />
                 Print the receipt as soon as an order is saved
               </label>
               <p class="text-sm text-ink/60 dark:text-ink-dark/60">

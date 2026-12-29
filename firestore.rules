@@ -72,21 +72,27 @@ service cloud.firestore {
         allow read: if worksAt(outletId);
 
         // A new order must use the number the day's counter was moved to in the same step,
-        // must not arrive already voided, and must have at least one item.
+        // must not arrive already voided, and must have at least one item. If it says who
+        // billed it, that must be the email of the person who is signed in.
         allow create: if worksAt(outletId)
           && request.resource.data.id == orderId
           && !('voidedAt' in request.resource.data)
           && request.resource.data.lines.size() > 0
+          && (!('billedBy' in request.resource.data)
+              || request.resource.data.billedBy == request.auth.token.email)
           && request.resource.data.orderNumber ==
                getAfter(/databases/$(database)/documents/outlets/$(outletId)/counters/$(request.resource.data.isoDate))
                  .data.lastNumber;
 
-        // Voiding sets exactly voidedAt and voidReason, once. Nothing else may change.
+        // Voiding sets exactly voidedAt, voidReason and (optionally) voidedBy, once. Nothing else
+        // may change. voidedBy, if given, must be the email of the person who is signed in.
         allow update: if mayVoidAt(outletId)
           && !('voidedAt' in resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voidedAt', 'voidReason'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voidedAt', 'voidReason', 'voidedBy'])
           && request.resource.data.voidedAt is string
-          && request.resource.data.voidReason is string;
+          && request.resource.data.voidReason is string
+          && (!('voidedBy' in request.resource.data)
+              || request.resource.data.voidedBy == request.auth.token.email);
 
         allow delete: if false;
       }

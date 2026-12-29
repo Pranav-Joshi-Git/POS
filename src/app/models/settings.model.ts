@@ -30,8 +30,14 @@ export interface Settings {
   fssaiNumber: string;
   gstin: string;
 
+  // GST on bills. Off by default; only switch it on if the outlet may collect GST from customers.
+  gstEnabled: boolean; // true = the bill shows GST, split into CGST and SGST
+  gstPercent: number; // the full rate, e.g. 5 (CGST and SGST are half each, 2.5 + 2.5)
+  pricesIncludeGst: boolean; // true = menu prices already contain GST; false = GST is added on top
+
   // Printed at the bottom of the customer bill
   receiptFooter: string;
+  printItemDescriptions: boolean; // true = the item descriptions (what is in a combo) also print on the customer bill; the kitchen slip always has them
   printAfterOrder: boolean; // true = the receipt is sent to the printer as soon as an order is saved
 
   // Advanced: values that used to be fixed in the code. Each has an impact note on the Settings screen.

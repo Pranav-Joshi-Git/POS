@@ -68,9 +68,12 @@ async function placeOrder(db, number, orderOverrides = {}, counterNumber = numbe
   await batch.commit();
 }
 
-const asAdmin = () => environment.authenticatedContext('admin1').firestore();
-const asCounter = () => environment.authenticatedContext('counter1').firestore();
-const asOtherAdmin = () => environment.authenticatedContext('otherAdmin').firestore();
+const asAdmin = () =>
+  environment.authenticatedContext('admin1', { email: 'admin@example.com' }).firestore();
+const asCounter = () =>
+  environment.authenticatedContext('counter1', { email: 'counter@example.com' }).firestore();
+const asOtherAdmin = () =>
+  environment.authenticatedContext('otherAdmin', { email: 'other@example.com' }).firestore();
 const asNobody = () => environment.unauthenticatedContext().firestore();
 const asStranger = () => environment.authenticatedContext('nobodyKnows').firestore();
 
@@ -163,6 +166,11 @@ await check('an order with no items is refused', async () => {
   await seed(false);
   await assertFails(placeOrder(asCounter(), 102, { lines: [] }));
 });
+await check('an order may say who billed it, but only with the signed-in email', async () => {
+  await seed(false);
+  await assertSucceeds(placeOrder(asCounter(), 102, { billedBy: 'counter@example.com' }));
+  await assertFails(placeOrder(asCounter(), 103, { billedBy: 'admin@example.com' }));
+});
 await check('the counter cannot be set back or deleted', async () => {
   await seed(false);
   await assertFails(
@@ -234,6 +242,21 @@ await check('voiding must not change anything else along with it', async () => {
   await seed(false);
   await assertFails(
     updateDoc(doc(asAdmin(), 'outlets/main/orders/20261228-101'), { ...VOID, total: 1 }),
+  );
+});
+await check('a void may say who did it, but only with the signed-in email', async () => {
+  await seed(true);
+  await assertFails(
+    updateDoc(doc(asCounter(), 'outlets/main/orders/20261228-101'), {
+      ...VOID,
+      voidedBy: 'admin@example.com',
+    }),
+  );
+  await assertSucceeds(
+    updateDoc(doc(asCounter(), 'outlets/main/orders/20261228-101'), {
+      ...VOID,
+      voidedBy: 'counter@example.com',
+    }),
   );
 });
 await check('an order cannot be voided twice', async () => {

@@ -91,6 +91,39 @@ describe('buildReceipt', () => {
     );
   });
 
+  describe('item descriptions', () => {
+    const comboLine = {
+      name: 'Classic Combo 1',
+      quantity: 1,
+      unitPrice: 100,
+      description: 'Crunchx + Masala Chaas',
+    };
+
+    it('prints the description under the item on the kitchen slip and on the bill', () => {
+      const order = makeOrder({ lines: [comboLine], subtotal: 100, extraCharge: 0, total: 100 });
+      const lines = getLines(order);
+      const descriptionLine = '    Crunchx + Masala Chaas';
+
+      // Once in the kitchen slip, once in the bill.
+      expect(lines.filter((line) => line === descriptionLine)).toHaveLength(2);
+    });
+
+    it('leaves it off the bill, but not off the kitchen slip, when the setting is off', () => {
+      const order = makeOrder({ lines: [comboLine], subtotal: 100, extraCharge: 0, total: 100 });
+      const lines = getLines(order, { ...DEFAULT_SETTINGS, printItemDescriptions: false });
+
+      expect(lines.filter((line) => line.includes('Masala Chaas'))).toHaveLength(1);
+    });
+
+    it('wraps a long description and never goes past the paper width', () => {
+      const longDescription = 'Classic CrunchX + Special Masala Chaas + Peri Peri Fries';
+      const order = makeOrder({ lines: [{ ...comboLine, description: longDescription }] });
+      for (const line of getLines(order)) {
+        expect(line.length).toBeLessThanOrEqual(RECEIPT_WIDTH);
+      }
+    });
+  });
+
   it('shows the order type charge and grand total', () => {
     const lines = getLines(makeOrder());
 
@@ -197,5 +230,58 @@ describe('buildReceipt', () => {
     expect(lines[tearIndex - 3]).not.toBe('');
     expect(lines.slice(-7)).toEqual(new Array(7).fill(''));
     expect(lines[lines.length - 8]).not.toBe('');
+  });
+
+  describe('GST and round off', () => {
+    // One bill line with the label on the left and the amount on the right.
+    function billLine(label: string, amount: string): string {
+      return label.padEnd(RECEIPT_WIDTH - amount.length) + amount;
+    }
+
+    it('shows the items before GST, CGST, SGST, the charge and round off when GST is added on top', () => {
+      const order = makeOrder({
+        gst: { percent: 5, pricesIncludeGst: false, taxableAmount: 165, cgst: 4.12, sgst: 4.13 },
+        roundOff: -0.25,
+        total: 178,
+      });
+      const lines = getLines(order);
+
+      expect(lines).toContain(billLine('Items (before GST)', 'Rs.165'));
+      expect(lines).toContain(billLine('Takeaway Charge', 'Rs.5'));
+      expect(lines).toContain(billLine('CGST 2.5%', 'Rs.4.12'));
+      expect(lines).toContain(billLine('SGST 2.5%', 'Rs.4.13'));
+      expect(lines).toContain(billLine('Round off', 'Rs.-0.25'));
+      expect(lines).toContain(billLine('GRAND TOTAL', 'Rs.178'));
+    });
+
+    it('shows the GST that is inside the price', () => {
+      const order = makeOrder({
+        orderType: 'dine-in',
+        orderTypeName: 'Dine-In',
+        extraCharge: 0,
+        subtotal: 165,
+        gst: { percent: 5, pricesIncludeGst: true, taxableAmount: 157.14, cgst: 3.93, sgst: 3.93 },
+        total: 165,
+      });
+      const lines = getLines(order);
+
+      expect(lines).toContain(billLine('2x Classic CrunchX', 'Rs.123.81'));
+      expect(lines).toContain(billLine('Items (before GST)', 'Rs.157.14'));
+      expect(lines).toContain(billLine('CGST 2.5%', 'Rs.3.93'));
+      expect(lines).toContain(billLine('SGST 2.5%', 'Rs.3.93'));
+      expect(lines.some((line) => line.startsWith('Round off'))).toBe(false);
+      expect(lines).toContain(billLine('GRAND TOTAL', 'Rs.165'));
+    });
+
+    it('never goes past the paper width, even with every line shown', () => {
+      const order = makeOrder({
+        gst: { percent: 28, pricesIncludeGst: false, taxableAmount: 185.63, cgst: 25.99, sgst: 26 },
+        roundOff: -0.62,
+        total: 237,
+      });
+      for (const line of getLines(order)) {
+        expect(line.length).toBeLessThanOrEqual(RECEIPT_WIDTH);
+      }
+    });
   });
 });

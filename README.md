@@ -3,7 +3,7 @@
 A point-of-sale web app for **CrunchX by Ram Bhandaar**, a single food outlet doing roughly 100-200 orders a day.
 It replaced a paid Zoho POS (about ₹700 a month) and runs on free tiers only: Firebase Spark plan, no backend of our own.
 
-Live: <https://crunchx-pos.web.app> · Firebase project: `crunchx-pos`
+Live: <https://crunchx-pos.web.app> (project `crunchx-pos`) · Dev/test: <https://crunchx-pos-dev.web.app> (project `crunchx-pos-dev`)
 
 This file is written as a hand-over (KT) document. If you have just cloned the repo, read it top to bottom once and you should be able to run, change, test and deploy everything.
 
@@ -14,18 +14,18 @@ This file is written as a hand-over (KT) document. If you have just cloned the r
 | **Login** | Firebase Authentication (email + password) |
 | **Hosting** | Firebase Hosting (site `crunchx-pos`) |
 | **Printing** | Helett pocketPOS Lite 58mm (203 DPI, Bluetooth + USB-C) through the RawBT Android app |
-| **Tests** | 120 unit tests (Vitest via `ng test`) + 25 security-rule tests (Firestore emulator) |
+| **Tests** | 142 unit tests (Vitest via `ng test`) + 25 security-rule tests (Firestore emulator) |
 | **Devices** | One counter Android tablet (Chrome), plus phones and a laptop for the owner. Fully responsive |
 
 ## Contents
 
-1. [The story: how one order travels](#1-the-story-how-one-order-travels)
-2. [How the code is organised](#2-how-the-code-is-organised)
-3. [Data model (Firestore)](#3-data-model-firestore)
-4. [Roles and security rules](#4-roles-and-security-rules)
-5. [What is configurable and where](#5-what-is-configurable-and-where)
-6. [Printing](#6-printing)
-7. [Run, test, build, deploy](#7-run-test-build-deploy)
+1. [Quick start: run, test, build, deploy](#1-quick-start-run-test-build-deploy)
+2. [The story: how one order travels](#2-the-story-how-one-order-travels)
+3. [How the code is organised](#3-how-the-code-is-organised)
+4. [Data model (Firestore)](#4-data-model-firestore)
+5. [Roles and security rules](#5-roles-and-security-rules)
+6. [What is configurable and where](#6-what-is-configurable-and-where)
+7. [Printing](#7-printing)
 8. [Firebase setup from scratch](#8-firebase-setup-from-scratch)
 9. [Day-to-day operations](#9-day-to-day-operations)
 10. [Free-plan limits and cost model](#10-free-plan-limits-and-cost-model)
@@ -37,7 +37,92 @@ This file is written as a hand-over (KT) document. If you have just cloned the r
 
 ---
 
-## 1. The story: how one order travels
+## 1. Quick start: run, test, build, deploy
+
+**You need:**
+- Node.js and npm (developed on Node v26).
+- To deploy: the Firebase CLI (`npm install -g firebase-tools`) and `firebase login` with the owner's Google account.
+- For rule tests only: Java (see the note at the end of this section).
+
+### Run it
+
+```bash
+npm install
+npm start        # opens http://localhost:4200 and uses the DEV Firebase project
+```
+
+Sign in with a **dev** login. If the dev project has none yet, create one first (see "Dev logins" below).
+
+### Two environments: dev and live
+
+There are two separate Firebase projects. Each has its own logins, menu, settings and orders, so nothing you do in dev can reach live.
+
+| | **Dev** (`crunchx-pos-dev`) | **Live** (`crunchx-pos`) |
+|---|---|---|
+| Used by | `npm start`, `npm run watch`, `npm run build:staging` | `npm run build` |
+| Site | https://crunchx-pos-dev.web.app (tablet and phone tests) | https://crunchx-pos.web.app |
+| Data | Test data. Free to create and delete. | Real orders |
+| CLI flag | `--project dev` | `--project live` |
+| Screen | Amber "DEV ENVIRONMENT" strip at the top | No strip |
+
+**Typical flow:** change code → run with `npm start` → deploy to dev and test on the tablet and phone → deploy to live.
+
+How it works: the live Firebase settings are in `src/app/data/firebase-config.ts` and the dev ones in `firebase-config.dev.ts`. `angular.json` swaps the dev file in for the `development` and `staging` builds (`fileReplacements`), so the app code never knows which project it uses. These web settings are public by design; the security rules protect the data. The amber strip appears whenever the project id ends in `-dev` (`utils/test-project.ts`).
+
+### Everyday commands
+
+| Command | What it does |
+|---|---|
+| `npm start` | Local dev server, dev data |
+| `npm test -- --watch=false` | Unit tests, one run (142 tests) |
+| `npm run test:rules` | Firestore security-rule tests (25 checks, needs Java) |
+| `npx prettier --write "src/**/*.{ts,html,css}"` | Format the code (run from the project root) |
+| `npm run build` | Production build with **live** settings |
+| `npm run build:staging` | Production build with **dev** settings |
+
+### Deploy
+
+Always name the project with `--project dev` or `--project live`, and read the project name in the output (`hosting[crunchx-pos-dev]`) before you trust it.
+
+**To dev** (for tablet and phone tests):
+
+```bash
+npm run build:staging
+firebase deploy --only hosting --project dev
+firebase deploy --only firestore:rules --project dev      # only if the rules changed
+```
+
+**To live:**
+
+```bash
+npm run build
+grep -rl "crunchx-pos-dev" dist/crunchx-pos/browser       # must print nothing
+firebase deploy --only hosting --project live
+firebase deploy --only firestore:rules --project live     # only if the rules changed
+```
+
+`dist` holds whichever build ran last. After a `build:staging`, run `npm run build` again before a live deploy; the `grep` above catches a mix-up.
+
+Roll back: Firebase console → Hosting → release history → roll back.
+
+### Dev logins
+
+The dev project needs its own login and its own `users/{uid}` record. Do not reuse live UIDs or the live password.
+1. Firebase console → project `crunchx-pos-dev` → Authentication → Users → Add user. Copy the **User UID**.
+2. Firestore → collection `users` → document ID = that UID, fields `role` = `admin` (or `counter`) and `outletId` = `main`.
+3. Sign in, then Menu → "Load default menu" to fill the dev menu.
+
+On a new PC: `npm install`, `firebase login`, `npm start`. Everything else already lives in the cloud.
+
+> **Easy mistake:** dev and live look almost identical. Check the address bar and the amber strip (`localhost` and `crunchx-pos-dev.web.app` are dev) before you create or delete anything.
+
+### Notes
+
+- **Unit tests** (`*.spec.ts` next to the code) cover the pure logic: receipt builder, report builder, totals, date ranges, CSV, migration of old orders, settings merge, share slices, services and storages (with Local fakes), the help page.
+- **Rule tests** need Java for the Firestore emulator. The script runs `firebase-tools@13` through `npx` because newer Firebase CLI versions need Java 25 and the development machine has Java 11. With Java 25 or newer you can use plain `firebase emulators:exec`.
+- `firebase.json` sends every URL to `index.html` (single-page app), sets `Cache-Control: no-cache` on pages and long caching on the hashed `.js`/`.css` files, so a refresh always picks up a new version.
+
+## 2. The story: how one order travels
 
 Follow one order from the counter to the monthly report. Almost every file in the project is touched on the way.
 
@@ -46,13 +131,13 @@ Follow one order from the counter to the monthly report. Almost every file in th
 3. **Load.** `SettingsService` and `MenuService` load the outlet's settings and menu once (they wait on `OutletSession` until someone is signed in) and keep them in signals. If a load fails, `StatusBanner` shows a red strip with Retry.
 4. **Billing.** The cashier taps items (`item-grid`) into the cart (`CartService`), picks an order type (Dine-In, Takeaway...) and taps a payment button (Cash, UPI...). Both lists are built from Settings, never from code.
 5. **Confirm.** `order-confirm-dialog` shows the total. "Confirm & Print" calls `OrderService.placeOrder`, which copies the item names, prices, order type name, payment mode name and extra charge **into the order**, so later menu or settings edits never change history.
-6. **Save.** `FirestoreOrderStorage.placeOrder` runs **one Firestore transaction**: read today's counter `counters/{YYYY-MM-DD}`, take the next number (101, 102...), write the counter and the order together. Two devices ordering at the same instant can never get the same number. The security rules double-check the numbering (section 4).
+6. **Save.** `FirestoreOrderStorage.placeOrder` runs **one Firestore transaction**: read today's counter `counters/{YYYY-MM-DD}`, take the next number (101, 102...), write the counter and the order together. Two devices ordering at the same instant can never get the same number. The security rules double-check the numbering (section 5).
 7. **Print.** Unless switched off in Settings, `PrintService` sends the 32-character receipt text to the RawBT app on the tablet, which prints it on the Bluetooth printer. One strip: kitchen slip (no prices), a "TEAR HERE" gap, then the customer bill. The printer has no cutter.
 8. **Orders.** The Orders screen lists a day's orders. An order can be printed again or **voided** (reason required; "Other" needs a note). A void sets `voidedAt` and `voidReason`. Nothing else on an order can ever change, and orders can never be deleted.
 9. **Reports.** The Reports screen reads the orders of a date range (`getOrdersBetween`), `buildReport` turns them into totals, charts and top items, and the owner can download the same orders as a CSV. Voided orders are excluded from sales but stay in the CSV, marked Voided.
 10. **Guard rails.** `ReadCounterService` counts database reads on the device and `StatusBanner` warns at a chosen share of the free daily quota. Database errors are turned into readable messages (`database-error.ts`).
 
-## 2. How the code is organised
+## 3. How the code is organised
 
 ```
 src/app/
@@ -92,11 +177,11 @@ Other services: `CartService` (the order being built), `ConfirmService` (our own
 
 **Conventions that matter when reading the code**
 - State is held in **signals**; forms are typed reactive forms.
-- Money is whole rupees (numbers). Days are `YYYY-MM-DD` text in **IST** (`utils/ist-date.ts`), whatever timezone the device is in.
+- Money is rupees as plain numbers: item prices and totals are whole rupees. Only CGST, SGST and round off can have paise (for example 1.75). They are worked out in whole **paise** inside `utils/order-amounts.ts`, so there are no floating-point errors, and the order total is always rounded to a whole rupee. Days are `YYYY-MM-DD` text in **IST** (`utils/ist-date.ts`), whatever timezone the device is in.
 - Natives like the browser date picker and dropdown list were replaced with our own components on purpose (the owner found the native ones dated and inconsistent).
 - Dark mode uses Tailwind's `dark:` variant with a `dark` class on the root; brand colours and chart colours are tokens in `src/styles.css`.
 
-## 3. Data model (Firestore)
+## 4. Data model (Firestore)
 
 ```
 users/{uid}                              { role: 'admin' | 'counter', outletId: 'main' }
@@ -111,13 +196,13 @@ outlets/{outletId}/
 `users/{uid}` is created by hand in the console (section 9). `outletId` is `main` for the one outlet today; a second outlet is just another id.
 
 **Order** (`models/order.model.ts`) - a self-contained snapshot, also the invoice:
-`id` (`20261228-101`), `orderNumber`, `isoDate` (IST day), `createdAt` (ISO time), `orderType` + `orderTypeName`, `paymentMode` + `paymentModeName`, `lines[] { name, quantity, unitPrice, category }`, `subtotal`, `extraCharge`, `total`, and after a void `voidedAt` + `voidReason`.
+`id` (`20261228-101`), `orderNumber`, `isoDate` (IST day), `createdAt` (ISO time), `orderType` + `orderTypeName`, `paymentMode` + `paymentModeName`, `lines[] { name, quantity, unitPrice, category }`, `subtotal`, `extraCharge`, optional `gst { percent, pricesIncludeGst, taxableAmount, cgst, sgst }`, optional `roundOff`, `total` (whole rupees, includes GST), and after a void `voidedAt` + `voidReason`. The GST object is copied from the Settings of that moment and left out when GST was off, so old orders and reports never change when Settings change.
 Names and prices are **copied** into the order. That is why options and menu items can be edited or deleted freely without rewriting history.
 
-**Settings** (`models/settings.model.ts`): `outletName`, `tagline`, `address`, `phone`, `gstin`, `fssaiNumber`, `receiptFooter`, `printAfterOrder`, `counterCanVoid`, `voidReasons[]`, `paymentModes[] { id, name, isActive }`, `orderTypes[] { id, name, charge, isActive }`, and the Advanced numbers `firstOrderNumber`, `receiptWidth`, `tearGapLines`, `endBlankLines`, `maxReportDays`, `readWarningPercent`.
+**Settings** (`models/settings.model.ts`): `outletName`, `tagline`, `address`, `phone`, `gstin`, `fssaiNumber`, `gstEnabled`, `gstPercent`, `pricesIncludeGst`, `receiptFooter`, `printAfterOrder`, `counterCanVoid`, `voidReasons[]`, `paymentModes[] { id, name, isActive }`, `orderTypes[] { id, name, charge, isActive }`, and the Advanced numbers `firstOrderNumber`, `receiptWidth`, `tearGapLines`, `endBlankLines`, `maxReportDays`, `readWarningPercent`.
 Defaults live in `data/default-settings.ts`. `mergeSettings` fills anything missing in a saved document with its default, so adding a new setting never breaks an existing outlet.
 
-## 4. Roles and security rules
+## 5. Roles and security rules
 
 Roles: **admin** (the outlet owner: everything for their outlet) and **counter** (billing and orders only). A third role, *master* (all outlets), is designed but not built.
 
@@ -137,14 +222,22 @@ All the real protection is in **`firestore.rules`**; hiding buttons in the UI is
 
 The rules are covered by `rules-tests/rules.test.mjs` (25 checks: signed-out access, cross-outlet access, role limits, numbering, immutability, void permission). **Run them after every change to `firestore.rules`.**
 
-## 5. What is configurable and where
+## 6. What is configurable and where
 
 The owner should never need a developer for day-to-day changes. There are three places things live.
 
 **In the app (Admin login)**
 - Menu: items, prices, categories, sold-out status, import/export as `.json`.
 - Settings → Outlet: name, tagline, address, phone, GSTIN, FSSAI.
-- Settings → Orders: order types and their extra charge, payment modes, void reasons, whether the Counter may void. All are lists: add, rename, switch off, reorder, delete.
+- Settings → Orders: order types and their extra charge, payment modes, GST (on/off, rate, "prices include GST"), void reasons, whether the Counter may void. The order types, payment modes and void reasons are lists: add, rename, switch off, reorder, delete.
+
+**How GST is worked out** (`utils/order-amounts.ts`, covered by `order-amounts.spec.ts`; off by default):
+- **GST, prices exclude GST:** GST = rate × items, added on top. The order type charge (like the takeaway charge) is never taxed: it is added after the GST.
+- **GST, prices include GST:** the GST is taken out of the item prices (taxable = price × 100 / (100 + rate)), so the items total does not change. The order type charge is added after it, untaxed.
+- **CGST and SGST** are half of the GST each (if the paise do not split evenly, SGST gets the extra paisa).
+- The total is rounded to the nearest rupee and the difference is stored as `roundOff` and printed as a "Round off" line.
+- `calculateTotals` (cart) and `OrderService.placeOrder` both use it, so the cart, the confirm popup, the saved order and the receipt always agree. The bill lines on screen come from `components/bill-breakdown`; the printed ones from `utils/receipt-builder.ts`.
+- Reports add up the CGST and SGST of the sold orders. The CSV has columns for them.
 - Settings → Receipt: footer text, print automatically after an order, live receipt preview, link to the printer test page.
 - Settings → Advanced (each field explains its impact on screen): first order number of the day, receipt width, blank lines above the tear line and after the bill, longest report range, read-warning level.
 
@@ -154,46 +247,16 @@ The owner should never need a developer for day-to-day changes. There are three 
 
 Rule of thumb in this project: **nothing the owner might want to change is hard-coded.** If you add something like that, put it in Settings (or the menu data) and read it from there.
 
-## 6. Printing
+## 7. Printing
 
 - **How it prints.** `PrintService.print(text)`: on Android it opens a `rawbt:base64,...` link, which hands the text to the **RawBT** app; on other devices it opens the browser's print window on a 58mm page. RawBT must be installed and the printer paired inside RawBT.
 - **First use on a tablet:** Chrome asks once to open RawBT ("Always allow"). After that it prints silently. Set RawBT and Chrome to "Unrestricted" battery use so printing works after idle time.
-- **Receipt layout** (`utils/receipt-builder.ts`, plain monospace text): kitchen slip with no prices, a gap (`tearGapLines` blank lines, a `TEAR HERE` line, 2 blank lines), then the customer bill (outlet details, order number and time, payment mode, items, extra charge, grand total, footer), then `endBlankLines` blank lines. Width comes from `receiptWidth` (32 for 58mm).
+- **Receipt layout** (`utils/receipt-builder.ts`, plain monospace text): kitchen slip with no prices, a gap (`tearGapLines` blank lines, a `TEAR HERE` line, 2 blank lines), then the customer bill (outlet details, order number and time, payment mode, items, then, where they apply, "Items (before GST)" (or Subtotal when there is no GST), CGST, SGST, the order type charge and round off, then the grand total, footer), then `endBlankLines` blank lines. Width comes from `receiptWidth` (32 for 58mm).
 - Amounts print as **`Rs.`**, not `₹`, because many thermal printers cannot print the rupee sign.
 - A voided order's bill is marked `*** VOID ***`.
 - **Printer test page:** Settings → Receipt → "Printer test page" (Admin only) prints a ruler and a sample receipt without making an order. Use it on every new printer or tablet.
 - **Tested on:** Helett pocketPOS Lite 58mm through RawBT on an Android tablet (works, prints directly after the first permission). Direct printing without RawBT (Web Bluetooth/WebUSB, or a Capacitor app with a printer plugin) was discussed and parked; see section 11.
 - iPhone/iPad cannot print through RawBT (Android only).
-
-## 7. Run, test, build, deploy
-
-**Prerequisites:** Node.js (developed on v26) and npm. For deploying: the Firebase CLI (`npm install -g firebase-tools`, then `firebase login` with the Google account that owns the project).
-
-```bash
-npm install
-npm start            # dev server, http://localhost:4200
-npm run build        # production build into dist/crunchx-pos/browser
-npm test             # unit tests (watch mode); add -- --watch=false for a single run
-npm run test:rules   # Firestore security-rule tests (needs Java, see below)
-npx prettier --write "src/**/*.{ts,html,css}"   # run from the project root
-```
-
-> The dev server talks to the **real** Firebase project (there is no emulator wiring in the app), so sign in with a real login and treat the data as live.
-
-**Unit tests** (`*.spec.ts` next to the code) cover the pure logic: receipt builder, report builder, totals, date ranges, CSV, migration of old orders, settings merge, share slices, services and storages (with Local fakes), the help page.
-
-**Rule tests** need Java for the Firestore emulator. The script uses `firebase-tools@13` through `npx` because newer Firebase CLI versions require Java 25, while this machine has Java 11. If you have Java 25+, you can swap it for plain `firebase emulators:exec`.
-
-**Deploy**
-
-```bash
-npm run build
-firebase deploy --only hosting                    # the app
-firebase deploy --only firestore:rules            # security rules
-firebase deploy --only firestore:rules,hosting    # both
-```
-
-`firebase.json` sends every URL to `index.html` (single-page app) and sets `Cache-Control: no-cache` on pages while keeping long caching on the hashed `.js`/`.css` files, so a refresh always picks up a new version. To roll back, open Firebase console → Hosting → release history → roll back.
 
 ## 8. Firebase setup from scratch
 
@@ -222,6 +285,15 @@ The Firebase CLI is already linked through `.firebaserc` (default project `crunc
 **Reset a password:** the person taps "Forgot password?" on the sign-in screen (types their email first). Or Authentication → Users → ⋮ next to the login.
 **Switch a login off:** Authentication → Users → ⋮ → Disable account (and delete their `users` document if they have left).
 
+**Several devices, one login (sessions)**
+- **Sessions are independent.** Firebase Auth allows any number of devices to be signed in with the same login at once. Signing in on a second device does **not** sign out the first. A session ends only when that device signs out, its browser data is cleared, or the account is disabled or deleted.
+- **Data is shared, screens are not live.** All devices read and write the same Firestore data, but `MenuService` and `SettingsService` load once per page load and there are no live listeners. A menu, price, sold-out or Settings change made on one device shows on the others after a page refresh or reopening the app. The Orders screen has a Refresh button.
+- **Order numbers stay unique** across devices because of the counter transaction (section 2, step 6).
+- **Role change:** the role is read from `users/{uid}` when the app starts or someone signs in, so a device picks up a new role after a refresh or a new sign-in. The security rules read the record on every request, so the new role (or a deleted record) is enforced at once on the server.
+- **Password change:** an already signed-in device can keep working for up to about an hour (the lifetime of its login token). The new password is needed at the next sign-in.
+- **Cutting someone off:** there is no "sign out everywhere" in the app. Delete their `users/{uid}` document (every database request is refused immediately; the app then shows the load error or signs them out) and disable the login in Authentication. Disabling alone stops new sign-ins, but a device that is already signed in can keep reading and writing for up to about an hour.
+- **No audit trail:** orders do not record who placed or voided them. Give each person their own login instead of sharing one.
+
 **Add a second outlet (for example a franchise)**
 - Choose an id such as `outlet2`. Create the person's login with `outletId = outlet2`.
 - When they sign in, everything is scoped to `outlets/outlet2/...` automatically and the rules keep outlets apart. They start with an empty menu: "Load default menu" or import a menu file, then fill in Settings.
@@ -229,7 +301,7 @@ The Firebase CLI is already linked through `.firebaserc` (default project `crunc
 
 **Backups.** The free plan has no automatic Firestore backups. Download **Reports → Download orders (CSV)** regularly (monthly is sensible) and **Menu → Export** after big menu changes. Keep the files somewhere safe.
 
-**Updating the app:** change code, run the tests, `npm run build`, `firebase deploy --only hosting`. Users get it on their next refresh.
+**Updating the app:** change code, run the tests, test it on dev first (section 1), then `npm run build` and `firebase deploy --only hosting --project live`. Users get it on their next refresh.
 
 **Editing the Help pages:** the text is in `src/app/data/help-content.ts`. Update it whenever a feature or setting changes.
 
@@ -246,6 +318,35 @@ Rough usage at about 200 orders a day:
 `ReadCounterService` counts reads **on that device only** (an estimate, other devices add more) and `StatusBanner` shows a yellow strip at `readWarningPercent` of 50,000. The report range is capped by `maxReportDays`.
 
 If the outlet ever outgrows this, upgrading to the pay-as-you-go **Blaze** plan keeps the same free quotas and bills only beyond them; it would also unlock scheduled backups and Cloud Functions (for example creating logins from inside the app).
+
+### What kind of database is Firestore?
+
+Firestore is a **NoSQL document database**. Data lives in *collections* (like folders, e.g. `orders`), and each collection holds *documents* (JSON-like records with fields, e.g. `total: 55`). Documents have path-like addresses such as `outlets/main/orders/20261228-103`.
+
+What that means for this project:
+- **No joins.** Each order stores its own copy of the item names, prices and totals. Old bills therefore never change when the menu is edited later.
+- **No SQL.** Firestore cannot `SUM` or `GROUP BY` for us, so Reports downloads the orders in the date range and adds them up in the browser. This is why the reads (and the read counter) matter.
+- **No fixed schema.** Firestore does not stop a document from having odd fields. The app code and `firestore.rules` keep the data consistent.
+- **Simple queries only.** We filter orders on one field (`isoDate`) and sort in the app, so Firestore's automatic indexes are enough and there is no `firestore.indexes.json`. If a future query filters on one field and sorts on another, Firestore shows an error with a link to create the index; add the file then.
+
+### How much data fits on the free plan?
+
+The free plan stores **1 GiB** (not 10 GB; 10 GiB a month is the *outbound transfer* limit, and 10 GB is the Hosting file storage, which the app barely uses).
+
+An order document, including its automatic index entries, is roughly **1 to 2 KB**. This is an estimate; check the real figure in Firebase console → Firestore → Usage.
+
+| Size per order | Orders in 1 GiB | Time at 200 orders a day |
+|---|---|---|
+| 1 KB | about 1,000,000 | about 13 years |
+| 1.5 KB | about 700,000 | about 9.5 years |
+| 2 KB | about 500,000 | about 7 years |
+
+The menu, settings and counters are tiny and do not change this. In practice the **daily reads and writes** run out long before the storage does, and at 200 orders a day even those stay well under the limits (see above).
+
+### Checking real usage
+
+- **Firebase console → Firestore → Usage:** reads, writes and deletes per hour. Console browsing counts too, so a day of testing shows more than real use.
+- **Firebase console → Firestore → Query Insights:** which queries ran, how many reads each used and how long they took. It is a monitoring page only; nothing in the repo defines it. Our own queries are in `firestore-menu-storage.ts`, `firestore-order-storage.ts` and `firestore-settings-storage.ts`.
 
 ## 11. Design decisions and why
 
@@ -269,6 +370,8 @@ If the outlet ever outgrows this, upgrading to the pay-as-you-go **Blaze** plan 
 | A device shows an old menu or old behaviour after a deploy | It is running a cached older version. Hard refresh (Ctrl+Shift+R). Pages are now served `no-cache`, so a normal refresh is enough going forward. |
 | "This login has no role set up" | The login has no `users/{uid}` document, or `role`/`outletId` is misspelt (case matters: `outletId`). |
 | Menu empty on a fresh device | The menu lives in Firestore. Admin: Menu → Load default menu once. |
+| A menu, price or setting changed on one device is not showing on another | Menu and settings load once per page load (no live updates). Refresh the page or reopen the app on the other device. See "Several devices, one login" in section 9. |
+| A person was signed in on a second device and the first one is still signed in | Expected. Sessions are independent; each device signs out on its own. See section 9. |
 | Red strip "Could not load the data" | Internet down, or the daily quota is used up. Tap Retry. |
 | "The free daily limit ... is used up" | Firestore quota hit. Resets about 1:30 PM IST. See section 10. |
 | Order not saved after a rules change | Run `npm run test:rules`; a rule probably refuses a field. Remember `ignoreUndefinedProperties` is on in `firebase-app.ts` (undefined fields are dropped on save). |
@@ -284,7 +387,8 @@ If the outlet ever outgrows this, upgrading to the pay-as-you-go **Blaze** plan 
 - The read counter is per device, so it underestimates the real total.
 - No automatic backups on the free plan (use the CSV and menu exports).
 - The *master* role and a multi-outlet overview are not built.
-- GST is stored and printed (GSTIN) but prices are treated as final amounts: decide whether menu prices include GST before turning GST on.
+- GST is built but **switched off** until the owner turns it on in Settings → Orders. It is one outlet-wide rate (no per-item rates, no HSN codes, no separate tax invoice layout). Whether the outlet may collect GST, which rate applies, are for the owner and their accountant to decide.
+- Left out of version 1 on purpose: item notes, discounts, a free-item toggle, customer records (name or phone) and inventory. An order is also the invoice: one record, one number.
 - Not done: cash "amount received / change" on Billing, category reordering, a transparent logo PNG for dark mode (a CSS filter is used), a PWA install prompt, importing Zoho history.
 - Parked ideas: a Capacitor Android app with direct printing; a Hindi version of the Help pages.
 
@@ -296,6 +400,7 @@ If the outlet ever outgrows this, upgrading to the pay-as-you-go **Blaze** plan 
 | Starting settings values | `data/default-settings.ts` |
 | Add a new setting | `models/settings.model.ts`, `data/default-settings.ts`, the Settings page (`settings-page.ts/.html`), then use it where needed; update `help-content.ts` |
 | Receipt layout | `utils/receipt-builder.ts` (and its spec) |
+| GST maths | `utils/order-amounts.ts` (and its spec); the bill lines on screen are `components/bill-breakdown` |
 | How reports are worked out | `utils/report-builder.ts` |
 | CSV columns | `utils/orders-csv.ts` |
 | Who can see which screen | `navigation.ts` and `app.routes.ts` (keep the two in step) |
@@ -307,7 +412,7 @@ If the outlet ever outgrows this, upgrading to the pay-as-you-go **Blaze** plan 
 
 ## 15. House rules for contributing
 
-These came from the owner and are part of the project:
+These came from the owner and are part of the project. The full coding standards (style, folder layout, architecture, UI, tests and a done-checklist) are in [AGENTS.md](AGENTS.md), which AI coding tools read automatically. The short version:
 
 - **Plain, readable code.** Write it the way a developer with a few years of experience would: no clever one-liners. If a one-liner becomes three clear lines, use the three.
 - **A short comment on every function** saying what it does.

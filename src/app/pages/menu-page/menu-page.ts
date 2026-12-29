@@ -1,4 +1,4 @@
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { MenuItem } from '../../models/menu-item.model';
 import { ConfirmService } from '../../services/confirm.service';
 import { createId } from '../../utils/create-id';
@@ -25,6 +25,7 @@ export class MenuPage {
   protected readonly menuService = inject(MenuService);
   private readonly confirmService = inject(ConfirmService);
   private readonly itemForm = viewChild(MenuItemForm);
+  private readonly formPanel = viewChild<ElementRef<HTMLElement>>('formPanel');
 
   protected readonly editingItem = signal<MenuItem | null>(null); // null = form is adding a new item
   protected readonly statusMessage = signal<StatusMessage | null>(null);
@@ -41,9 +42,15 @@ export class MenuPage {
   }
 
   // Called when Edit is tapped on a row: loads that item into the form.
+  // On phones and tablets the form is below the list, so the screen scrolls down to it.
   protected onEdit(item: MenuItem): void {
     this.statusMessage.set(null);
     this.editingItem.set(item);
+
+    const formIsBesideTheList = window.matchMedia('(min-width: 1024px)').matches;
+    if (!formIsBesideTheList) {
+      this.formPanel()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   // Called when Cancel is tapped in the form while editing.

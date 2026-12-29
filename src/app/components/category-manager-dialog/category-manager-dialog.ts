@@ -36,6 +36,11 @@ export class CategoryManagerDialog {
     return `Deleting "${category}" removes it from ${count} ${itemWord}. They will have no category, but you can still find them under All.`;
   }
 
+  // Called when an up or down arrow is tapped on a row.
+  protected async move(category: string, direction: number): Promise<void> {
+    await this.runAction(() => this.menuService.moveCategory(category, direction));
+  }
+
   // Called when Rename is tapped on a row: turns that row into a text box.
   protected startRename(category: string): void {
     this.errorText.set('');

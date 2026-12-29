@@ -1,20 +1,26 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 
-// Brand mark shown in the top bar: the Shree Ram image followed by the CrunchX name.
-// To use the real CrunchX logo later, replace the name part of the template with <img src="logo.svg" alt="CrunchX" />.
+// Brand mark: the Shree Ram figure followed by the CrunchX logo (transparent PNGs, so they sit on
+// any background). The top bar uses the CrunchX name alone. The sign-in page passes
+// withTagline to show the bigger logo with "By Ram Bhandaar" under the name.
 @Component({
   selector: 'app-logo',
   template: `
     <span class="flex items-center gap-2">
       <img
-        src="ShreeRam.jpg"
+        src="ShreeRam.png"
         alt=""
-        class="size-9 shrink-0 rounded-lg dark:mix-blend-screen dark:hue-rotate-180 dark:invert"
+        [class]="withTagline() ? 'size-12 shrink-0' : 'size-9 shrink-0'"
+        class="dark:brightness-0 dark:invert"
       />
-      <span class="text-2xl font-black tracking-tight text-brand-red">
-        Crunch<span class="text-brand-orange">X</span>
-      </span>
+      @if (withTagline()) {
+        <img src="crunchx-logo.png" alt="CrunchX by Ram Bhandaar" class="h-14 w-auto" />
+      } @else {
+        <img src="crunchx-wordmark.png" alt="CrunchX" class="h-6 w-auto" />
+      }
     </span>
   `,
 })
-export class Logo {}
+export class Logo {
+  readonly withTagline = input<boolean>(false); // true = the full logo with the tagline (sign-in page)
+}

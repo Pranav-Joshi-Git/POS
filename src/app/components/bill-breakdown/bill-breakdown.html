@@ -1,0 +1,42 @@
+<div class="space-y-1 text-sm text-ink/70 dark:text-ink-dark/70">
+  @if (totals().gst; as gst) {
+    <div class="flex justify-between">
+      <span>Items (before GST)</span>
+      <span>{{
+        gst.taxableAmount | currency: 'INR' : 'symbol' : digitsFor(gst.taxableAmount)
+      }}</span>
+    </div>
+  } @else if (showSubtotal()) {
+    <div class="flex justify-between">
+      <span>Subtotal</span>
+      <span>{{
+        totals().subtotal | currency: 'INR' : 'symbol' : digitsFor(totals().subtotal)
+      }}</span>
+    </div>
+  }
+
+  @if (totals().gst; as gst) {
+    <div class="flex justify-between">
+      <span>CGST {{ halfGstRate() }}%</span>
+      <span>{{ gst.cgst | currency: 'INR' : 'symbol' : digitsFor(gst.cgst) }}</span>
+    </div>
+    <div class="flex justify-between">
+      <span>SGST {{ halfGstRate() }}%</span>
+      <span>{{ gst.sgst | currency: 'INR' : 'symbol' : digitsFor(gst.sgst) }}</span>
+    </div>
+  }
+
+  @if (totals().extraCharge > 0) {
+    <div class="flex justify-between">
+      <span>{{ orderTypeName() }} charge</span>
+      <span>{{ totals().extraCharge | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+    </div>
+  }
+
+  @if (totals().roundOff !== 0) {
+    <div class="flex justify-between">
+      <span>Round off</span>
+      <span>{{ totals().roundOff | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
+    </div>
+  }
+</div>

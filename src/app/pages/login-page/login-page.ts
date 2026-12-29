@@ -2,12 +2,13 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Logo } from '../../components/logo/logo';
+import { TestEnvironmentBanner } from '../../components/test-environment-banner/test-environment-banner';
 import { AuthService } from '../../services/auth.service';
 
 // Sign-in screen: email and password.
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, Logo],
+  imports: [ReactiveFormsModule, Logo, TestEnvironmentBanner],
   templateUrl: './login-page.html',
 })
 export class LoginPage {

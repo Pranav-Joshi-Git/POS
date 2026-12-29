@@ -29,13 +29,11 @@
     </div>
 
     <!-- Totals -->
-    <div class="mt-3 space-y-1 text-sm text-ink/70 dark:text-ink-dark/70">
-      @if (cartService.totals().extraCharge > 0) {
-        <div class="flex justify-between">
-          <span>{{ cartService.selectedOrderType()?.name }} charge</span>
-          <span>{{ cartService.totals().extraCharge | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-        </div>
-      }
+    <div class="mt-3">
+      <app-bill-breakdown
+        [totals]="cartService.totals()"
+        [orderTypeName]="cartService.selectedOrderType()?.name ?? ''"
+      />
     </div>
     <div class="mt-1 flex items-center justify-between text-3xl font-extrabold">
       <span>Total</span>

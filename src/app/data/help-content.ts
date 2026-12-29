@@ -23,6 +23,8 @@ export const COUNTER_GUIDE: HelpSection[] = [
     notes: [
       'Forgot your password? Type your email on the sign-in screen and tap "Forgot password?". A link to choose a new one is emailed to you (check spam too).',
       'You only see Billing and Orders. Menu, Reports and Settings are for the owner.',
+      'The same login can be open on more than one device. Signing in on another device does not sign you out of the first one.',
+      'If the owner changes the menu, a price or a setting, your device may not show it straight away. Refresh the page, or close and reopen the app, to see the change.',
     ],
   },
   {
@@ -32,7 +34,7 @@ export const COUNTER_GUIDE: HelpSection[] = [
       'Pick a category on the left (or the chips at the top on a phone), then tap an item to add one. Tap it again to add another.',
       'In the order panel use − and + to change a quantity, ✕ to remove an item, or Clear to start again. On a phone, tap the "View order" bar at the bottom to open the order.',
       'Choose the order type, for example Dine-In or Takeaway. A type with an extra charge shows it, like +₹5, and it is added to the total.',
-      'Tap the payment button, for example Cash or UPI. A "Confirm order" box shows the items and total.',
+      'Tap the payment button, for example Cash or UPI. A "Confirm order" box shows the items and total. If the owner has switched on GST, it shows as extra lines above the total (CGST and SGST are the two halves of GST), and the total is rounded to the nearest rupee.',
       'Tap "Confirm & Print". The order is saved with the next order number and the receipt prints.',
     ],
     notes: [
@@ -213,6 +215,24 @@ export const ADMIN_GUIDE: HelpSection[] = [
     ],
   },
   {
+    id: 'admin-tax',
+    title: 'GST',
+    intro:
+      'Settings → Orders has a GST section. It is switched off until you switch it on, so nothing changes on the bill until you do.',
+    steps: [
+      'GST: switch on "Add GST to bills" and enter the GST rate. The bill shows the GST split into CGST and SGST, half each (5% GST prints as 2.5% + 2.5%).',
+      'Switch on "Menu prices include GST" if the price on your menu is what the customer pays. The bill then shows the items without GST, then the GST, and the item total does not change. Leave it off to add the GST on top of the menu price. The takeaway charge is never taxed: it is added after the GST.',
+      'Enter your GSTIN on the Outlet tab so it prints on the bill, then tap Save settings.',
+    ],
+    notes: [
+      'Turn GST on only if the outlet is allowed to collect it from customers. If you are not sure, ask your accountant.',
+      'The total is rounded to the nearest rupee. The difference shows as a "Round off" line on the bill, for example -₹0.25.',
+      'Changes affect new orders only. Every order keeps the rates and the choices it was saved with, so old bills and reports never change.',
+      'Reports show the CGST and SGST collected. They are already part of Sales, which is what customers paid. The CSV has columns for them too.',
+      'The sample bill on the Receipt tab shows how it will look before you save.',
+    ],
+  },
+  {
     id: 'admin-void',
     title: 'Void reasons, and who may void',
     steps: [
@@ -252,7 +272,7 @@ export const ADMIN_GUIDE: HelpSection[] = [
     title: 'Reports and downloading orders',
     steps: [
       'Open Reports and pick Today, Yesterday, Last 7 days or This month, or choose From and To dates.',
-      'The numbers cover Sales, Orders, Average order and Voided orders, with charts by day, payment mode, order type and category, a Top items list and Voided orders by reason.',
+      'The numbers cover Sales, Orders, Average order and Voided orders, with charts by day, payment mode, order type and category, a Top items list and Voided orders by reason. When GST was collected, a "GST" card shows the amounts.',
       'Tap "Download orders (CSV)" to save the orders of the shown days. It opens in Excel or Google Sheets.',
     ],
     notes: [
@@ -342,7 +362,7 @@ export const ADMIN_GUIDE: HelpSection[] = [
       rows: [
         [
           'In the app (Admin login)',
-          'Menu items, prices, categories and sold-out status (Menu). Outlet name, address, phone, GSTIN, FSSAI, receipt footer, automatic printing, order types and charges, payment modes, void reasons, whether the Counter can void, and the six Advanced values (Settings).',
+          'Menu items, prices, categories and sold-out status (Menu). Outlet name, address, phone, GSTIN, FSSAI, receipt footer, automatic printing, order types and charges, payment modes, GST (rate, and whether prices include it), void reasons, whether the Counter can void, and the six Advanced values (Settings).',
         ],
         [
           'In the Firebase console',
@@ -354,6 +374,21 @@ export const ADMIN_GUIDE: HelpSection[] = [
         ],
       ],
     },
+  },
+  {
+    id: 'admin-devices',
+    title: 'Several devices and logins',
+    intro:
+      'You can be signed in on more than one device at the same time, for example the counter tablet and your phone. This is what to expect.',
+    notes: [
+      'Signing in on a second device does not sign out the first one. Each device stays signed in until someone taps Sign out on that device.',
+      'Orders from different devices never clash. Each order gets the next number, even if two devices save at the same moment.',
+      'Changes do not show up on other devices by themselves. If you change the menu, a price, sold-out items or Settings on one device, refresh the page (or close and reopen the app) on the others. On the Orders screen, tap Refresh to see new orders.',
+      'A changed role (Admin or Counter) shows on a device after it is refreshed or signed in again.',
+      'If you change a password, devices that are already signed in may stay signed in for up to about an hour. The new password is needed the next time someone signs in.',
+      'The app does not record who took or voided an order. If two people share one login, you cannot tell them apart, so give each person their own login.',
+      'To stop someone using the app, use the Firebase console: delete their record in the "users" collection (they lose access to the data at once) and disable their login in Authentication → Users. There is no "sign out everywhere" button.',
+    ],
   },
   {
     id: 'admin-updates',

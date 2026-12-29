@@ -74,6 +74,29 @@ describe('buildReport', () => {
     expect(report.extraCharges).toBe(25);
   });
 
+  it('adds up the CGST and SGST of the sold orders only', () => {
+    const gst = { percent: 5, pricesIncludeGst: false, taxableAmount: 65, cgst: 1.62, sgst: 1.63 };
+    const orders = [
+      makeOrder({ gst, total: 72 }),
+      makeOrder({ gst, total: 72 }),
+      makeOrder({ total: 100 }),
+      makeOrder({ gst, total: 68, voidedAt: '2026-12-28T11:00:00.000Z' }),
+    ];
+    const report = buildReport(orders, '2026-12-28', '2026-12-28');
+
+    expect(report.cgst).toBe(3.24);
+    expect(report.sgst).toBe(3.26);
+  });
+
+  it('keeps the GST totals free of decimal rounding errors', () => {
+    const gst = { percent: 5, pricesIncludeGst: false, taxableAmount: 10, cgst: 0.1, sgst: 0.2 };
+    const orders = [makeOrder({ gst }), makeOrder({ gst }), makeOrder({ gst })];
+    const report = buildReport(orders, '2026-12-28', '2026-12-28');
+
+    expect(report.cgst).toBe(0.3);
+    expect(report.sgst).toBe(0.6);
+  });
+
   it('leaves voided orders out of sales and counts them separately by reason', () => {
     const orders = [
       makeOrder({ total: 100 }),

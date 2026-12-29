@@ -129,7 +129,11 @@ export class OrdersPage {
     }
 
     try {
-      const voidedOrder = await this.orderService.voidOrder(order.id, reason);
+      const voidedOrder = await this.orderService.voidOrder(
+        order.id,
+        reason,
+        this.authService.user()?.email,
+      );
       this.orders.update((orders) =>
         orders.map((o) => (o.id === voidedOrder.id ? voidedOrder : o)),
       );

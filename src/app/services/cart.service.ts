@@ -29,10 +29,9 @@ export class CartService {
     return picked ?? activeModes[0] ?? null;
   });
 
-  // Recalculated automatically whenever the lines or the order type (and its charge) change.
+  // Recalculated automatically whenever the lines, the order type (its charge) or the GST settings change.
   readonly totals = computed(() => {
-    const orderTypeCharge = this.selectedOrderType()?.charge ?? 0;
-    return calculateTotals(this.lines(), orderTypeCharge);
+    return calculateTotals(this.lines(), this.selectedOrderType(), this.settingsService.settings());
   });
 
   // Adds one of the item. If it is already in the cart, increases its quantity instead.

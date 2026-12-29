@@ -1,13 +1,15 @@
 <div class="flex h-dvh flex-col">
+  <app-test-environment-banner />
+
   <header
     class="flex items-center justify-between gap-4 border-b border-line bg-panel px-3 py-3 md:justify-start md:px-5 dark:border-line-dark dark:bg-panel-dark"
   >
-    <!-- On wide screens the logo's area is sized (w-44) so the tabs start 14rem from the left edge,
+    <!-- On wide screens the logo area is sized (w-44) so the tabs start 15rem from the left edge,
          which is exactly where the items panel starts on the billing screen -->
     <app-logo class="shrink-0 xl:ml-3 xl:w-44" />
 
     <!-- Tabs in the top bar (tablet and bigger). On phones they move to the bottom bar. -->
-    <nav class="hidden flex-1 gap-1 overflow-x-auto md:flex">
+    <nav class="hidden flex-1 gap-1 overflow-x-auto md:ml-4 md:flex">
       @for (item of navItems(); track item.path) {
         <a
           [routerLink]="item.path"

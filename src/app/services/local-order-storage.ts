@@ -26,7 +26,12 @@ export class LocalOrderStorage extends OrderStorage {
     return order;
   }
 
-  async voidOrder(orderId: string, voidedAt: string, voidReason: string): Promise<Order> {
+  async voidOrder(
+    orderId: string,
+    voidedAt: string,
+    voidReason: string,
+    voidedBy?: string,
+  ): Promise<Order> {
     const allOrders = this.readOrders();
     const index = allOrders.findIndex((order) => order.id === orderId);
 
@@ -37,7 +42,7 @@ export class LocalOrderStorage extends OrderStorage {
       throw new Error('This order is already voided.');
     }
 
-    const voidedOrder: Order = { ...allOrders[index], voidedAt, voidReason };
+    const voidedOrder: Order = { ...allOrders[index], voidedAt, voidReason, voidedBy };
     allOrders[index] = voidedOrder;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(allOrders));
     return voidedOrder;

@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "crunchx-pos"
+    "default": "crunchx-pos",
+    "live": "crunchx-pos",
+    "dev": "crunchx-pos-dev"
   }
 }

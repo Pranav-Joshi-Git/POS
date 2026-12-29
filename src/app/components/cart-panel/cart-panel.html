@@ -78,18 +78,11 @@
       (selectedChange)="cartService.orderTypeId.set($event)"
     />
 
-    <div class="space-y-1 text-sm text-ink/70 dark:text-ink-dark/70">
-      <div class="flex justify-between">
-        <span>Subtotal</span>
-        <span>{{ cartService.totals().subtotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-      </div>
-      @if (cartService.totals().extraCharge > 0) {
-        <div class="flex justify-between">
-          <span>{{ cartService.selectedOrderType()?.name }} charge</span>
-          <span>{{ cartService.totals().extraCharge | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-        </div>
-      }
-    </div>
+    <app-bill-breakdown
+      [totals]="cartService.totals()"
+      [orderTypeName]="cartService.selectedOrderType()?.name ?? ''"
+      [alwaysShowSubtotal]="true"
+    />
 
     <div class="flex items-center justify-between text-2xl font-extrabold">
       <span>Total</span>

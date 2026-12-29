@@ -1,6 +1,5 @@
 {
   "hosting": {
-    "site": "crunchx-pos",
     "public": "dist/crunchx-pos/browser",
     "ignore": [
       "firebase.json",

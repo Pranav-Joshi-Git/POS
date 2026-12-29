@@ -41,7 +41,12 @@
         <p class="mt-6 text-center text-ink/50 dark:text-ink-dark/50">No categories yet.</p>
       }
 
-      @for (category of menuService.categories(); track category) {
+      @for (
+        category of menuService.categories();
+        track category;
+        let index = $index;
+        let last = $last
+      ) {
         <div class="border-b border-line py-3 dark:border-line-dark">
           @if (renamingCategory() === category) {
             <!-- Renaming -->
@@ -88,22 +93,43 @@
             </div>
           } @else {
             <!-- Normal row -->
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <p class="min-w-0 flex-1 basis-32 font-bold">{{ category }}</p>
-              <p class="text-sm text-ink/60 dark:text-ink-dark/60">
-                {{ countItems(category) }} {{ countItems(category) === 1 ? 'item' : 'items' }}
-              </p>
+            <div class="flex items-center gap-2">
+              <!-- The name, with the number of items under it, so everything else fits on one line -->
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-bold">{{ category }}</p>
+                <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+                  {{ countItems(category) }} {{ countItems(category) === 1 ? 'item' : 'items' }}
+                </p>
+              </div>
+              <button
+                type="button"
+                (click)="move(category, -1)"
+                [disabled]="index === 0"
+                aria-label="Move up"
+                class="size-10 rounded-xl bg-ink/5 font-bold disabled:opacity-30 dark:bg-white/10"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                (click)="move(category, 1)"
+                [disabled]="last"
+                aria-label="Move down"
+                class="size-10 rounded-xl bg-ink/5 font-bold disabled:opacity-30 dark:bg-white/10"
+              >
+                ↓
+              </button>
               <button
                 type="button"
                 (click)="startRename(category)"
-                class="min-h-10 rounded-xl bg-ink/5 px-4 text-sm font-bold dark:bg-white/10"
+                class="min-h-10 rounded-xl bg-ink/5 px-3 text-sm font-bold dark:bg-white/10"
               >
                 Rename
               </button>
               <button
                 type="button"
                 (click)="startDelete(category)"
-                class="min-h-10 rounded-xl px-3 text-sm font-bold text-danger hover:bg-danger/10 dark:text-red-300"
+                class="min-h-10 rounded-xl px-2 text-sm font-bold text-danger hover:bg-danger/10 dark:text-red-300"
               >
                 Delete
               </button>

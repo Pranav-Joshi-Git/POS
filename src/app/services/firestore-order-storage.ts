@@ -52,7 +52,12 @@ export class FirestoreOrderStorage extends OrderStorage {
     });
   }
 
-  async voidOrder(orderId: string, voidedAt: string, voidReason: string): Promise<Order> {
+  async voidOrder(
+    orderId: string,
+    voidedAt: string,
+    voidReason: string,
+    voidedBy?: string,
+  ): Promise<Order> {
     const outletId = await this.outletSession.whenKnown();
     const orderDocument = doc(firestore, 'outlets', outletId, 'orders', orderId);
 
@@ -67,9 +72,9 @@ export class FirestoreOrderStorage extends OrderStorage {
         throw new Error('This order is already voided.');
       }
 
-      // Only these two fields may ever change on a saved order (the security rules insist on it).
-      await updateDoc(orderDocument, { voidedAt, voidReason });
-      return { ...order, voidedAt, voidReason };
+      // Only these fields may ever change on a saved order (the security rules insist on it).
+      await updateDoc(orderDocument, { voidedAt, voidReason, voidedBy });
+      return { ...order, voidedAt, voidReason, voidedBy };
     });
   }
 

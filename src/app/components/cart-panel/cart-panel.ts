@@ -1,11 +1,13 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { OptionPicker, PickerOption } from '../option-picker/option-picker';
+import { AuthService } from '../../services/auth.service';
 import { SettingsService } from '../../services/settings.service';
 import { CartService } from '../../services/cart.service';
 import { OrderService } from '../../services/order.service';
 import { PrintService } from '../../services/print.service';
 import { buildReceipt } from '../../utils/receipt-builder';
+import { BillBreakdown } from '../bill-breakdown/bill-breakdown';
 import { OrderConfirmDialog } from '../order-confirm-dialog/order-confirm-dialog';
 
 // A short message shown after saving (green for success, red for error).
@@ -17,13 +19,14 @@ interface StatusMessage {
 // The cart on the right of the billing screen: items, order type, payment mode and totals.
 @Component({
   selector: 'app-cart-panel',
-  imports: [CurrencyPipe, OptionPicker, OrderConfirmDialog],
+  imports: [CurrencyPipe, BillBreakdown, OptionPicker, OrderConfirmDialog],
   templateUrl: './cart-panel.html',
   host: { class: 'block min-h-0' },
 })
 export class CartPanel {
   protected readonly cartService = inject(CartService);
   private readonly settingsService = inject(SettingsService);
+  private readonly authService = inject(AuthService);
   private readonly orderService = inject(OrderService);
   private readonly printService = inject(PrintService);
 
@@ -72,6 +75,7 @@ export class CartPanel {
         lines: this.cartService.lines(),
         orderTypeId: this.cartService.selectedOrderType()?.id ?? '',
         paymentModeId: this.cartService.selectedPaymentMode()?.id ?? '',
+        billedBy: this.authService.user()?.email,
       });
       this.isConfirmOpen.set(false);
       this.cartService.clear();

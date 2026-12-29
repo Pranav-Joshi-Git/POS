@@ -12,6 +12,7 @@ export interface OrderRequest {
   lines: CartLine[];
   orderTypeId: string;
   paymentModeId: string;
+  billedBy?: string; // email of the signed-in login, saved on the order
 }
 
 // Turns the cart into a saved order.
@@ -39,7 +40,8 @@ export class OrderService {
       throw new Error('Choose a payment mode.');
     }
 
-    const totals = calculateTotals(request.lines, orderType.charge);
+    // The GST settings of this moment are worked into the order and saved with it.
+    const totals = calculateTotals(request.lines, orderType, settings);
     const now = new Date();
 
     const newOrder: NewOrder = {
@@ -54,18 +56,25 @@ export class OrderService {
         quantity: line.quantity,
         unitPrice: line.item.price,
         category: line.item.category,
+        // Left out when empty, so items without a description save nothing extra.
+        description: line.item.description.trim() !== '' ? line.item.description.trim() : undefined,
       })),
       subtotal: totals.subtotal,
       extraCharge: totals.extraCharge,
+      // Left out of the saved order when they do not apply.
+      gst: totals.gst ?? undefined,
+      roundOff: totals.roundOff !== 0 ? totals.roundOff : undefined,
       total: totals.total,
+      billedBy: request.billedBy,
     };
 
     return this.storage.placeOrder(newOrder, settings.firstOrderNumber);
   }
 
-  // Cancels an order. The reason is optional. Returns the updated order.
-  voidOrder(orderId: string, reason: string): Promise<Order> {
-    return this.storage.voidOrder(orderId, new Date().toISOString(), reason.trim());
+  // Cancels an order. The reason is optional; voidedBy is the email of the signed-in login.
+  // Returns the updated order.
+  voidOrder(orderId: string, reason: string, voidedBy?: string): Promise<Order> {
+    return this.storage.voidOrder(orderId, new Date().toISOString(), reason.trim(), voidedBy);
   }
 
   // Returns the orders from one day to another (both included). Refuses a range that is

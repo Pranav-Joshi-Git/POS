@@ -49,6 +49,22 @@ export class MenuService {
     this.categories.set(updatedCategories);
   }
 
+  // Moves a category one place up (-1) or down (1) in the list. The billing screen shows them in this
+  // order. Does nothing at the ends of the list.
+  async moveCategory(name: string, direction: number): Promise<void> {
+    const updatedCategories = [...this.categories()];
+    const index = updatedCategories.indexOf(name);
+    const newIndex = index + direction;
+    if (index === -1 || newIndex < 0 || newIndex >= updatedCategories.length) {
+      return;
+    }
+
+    updatedCategories[index] = updatedCategories[newIndex];
+    updatedCategories[newIndex] = name;
+    await this.storage.saveCategories(updatedCategories);
+    this.categories.set(updatedCategories);
+  }
+
   // Renames a category, and moves all its items to the new name.
   async renameCategory(oldName: string, name: string): Promise<void> {
     const newName = name.trim();

@@ -22,6 +22,8 @@ export function buildReport(orders: Order[], fromIsoDate: string, toIsoDate: str
     paymentSales: [],
     orderTypeSales: [],
     extraCharges: 0,
+    cgst: 0,
+    sgst: 0,
     voidedCount: 0,
     voidedValue: 0,
     voidReasons: [],
@@ -52,6 +54,10 @@ export function buildReport(orders: Order[], fromIsoDate: string, toIsoDate: str
     report.orderCount += 1;
 
     report.extraCharges += order.extraCharge;
+    if (order.gst) {
+      report.cgst += order.gst.cgst;
+      report.sgst += order.gst.sgst;
+    }
     addGroupSale(salesByPaymentMode, order.paymentMode, order.paymentModeName, order.total);
     addGroupSale(salesByOrderType, order.orderType, order.orderTypeName, order.total);
 
@@ -71,6 +77,9 @@ export function buildReport(orders: Order[], fromIsoDate: string, toIsoDate: str
   if (report.orderCount > 0) {
     report.averageOrderValue = Math.round(report.sales / report.orderCount);
   }
+  // Adding amounts with paise can leave tiny errors (like 3.4999999), so keep two decimals.
+  report.cgst = roundToPaise(report.cgst);
+  report.sgst = roundToPaise(report.sgst);
   report.voidReasons = [...reasonsByName.values()].sort((a, b) => b.count - a.count);
   report.topItems = [...itemsByName.values()]
     .sort((a, b) => b.quantity - a.quantity || b.amount - a.amount)
@@ -81,6 +90,11 @@ export function buildReport(orders: Order[], fromIsoDate: string, toIsoDate: str
   report.days = [...salesByDay.values()];
 
   return report;
+}
+
+// Rounds an amount of rupees to two decimals (whole paise).
+function roundToPaise(amount: number): number {
+  return Math.round(amount * 100) / 100;
 }
 
 // Counts a voided order in the voided numbers and under its reason.

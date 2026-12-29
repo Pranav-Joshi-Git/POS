@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormArray,
   FormControl,
@@ -10,6 +10,7 @@ import {
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { ToggleSwitch } from '../../components/toggle-switch/toggle-switch';
 import { OrderTypeOption, PaymentModeOption, Settings } from '../../models/settings.model';
 import { ConfirmService } from '../../services/confirm.service';
 import { SettingsService } from '../../services/settings.service';
@@ -100,7 +101,11 @@ interface FormValues {
   phone: string;
   fssaiNumber: string;
   gstin: string;
+  gstEnabled: boolean;
+  gstPercent: number | null;
+  pricesIncludeGst: boolean;
   receiptFooter: string;
+  printItemDescriptions: boolean;
   printAfterOrder: boolean;
   firstOrderNumber: number | null;
   receiptWidth: number | null;
@@ -111,7 +116,12 @@ interface FormValues {
   voidReasons: string[];
   counterCanVoid: boolean;
   paymentModes: { id: string; name: string; isActive: boolean }[];
-  orderTypes: { id: string; name: string; charge: number | null; isActive: boolean }[];
+  orderTypes: {
+    id: string;
+    name: string;
+    charge: number | null;
+    isActive: boolean;
+  }[];
 }
 
 // The tabs of the Settings screen.
@@ -138,7 +148,7 @@ interface AdvancedField {
 // Settings screen: outlet details, order types, payment modes, void reasons, GST/FSSAI and receipt text.
 @Component({
   selector: 'app-settings-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ToggleSwitch],
   templateUrl: './settings-page.html',
 })
 export class SettingsPage {
@@ -178,7 +188,11 @@ export class SettingsPage {
     phone: [''],
     fssaiNumber: [''],
     gstin: [''],
+    gstEnabled: [DEFAULT_SETTINGS.gstEnabled],
+    gstPercent: this.createPercentControl(DEFAULT_SETTINGS.gstPercent),
+    pricesIncludeGst: [DEFAULT_SETTINGS.pricesIncludeGst],
     receiptFooter: [''],
+    printItemDescriptions: [DEFAULT_SETTINGS.printItemDescriptions],
     printAfterOrder: [true],
     firstOrderNumber: this.createAdvancedControl('firstOrderNumber'),
     receiptWidth: this.createAdvancedControl('receiptWidth'),
@@ -206,6 +220,15 @@ export class SettingsPage {
     { initialValue: this.form.getRawValue() },
   );
 
+  // What the form is showing now, so the GST fields appear only when switched on.
+  protected readonly gstIsOn = computed(() => this.formValues().gstEnabled);
+  protected readonly pricesIncludeGstIsOn = computed(() => this.formValues().pricesIncludeGst);
+
+  // True when GST is on but there is no GSTIN to print on the bill.
+  protected readonly gstinIsMissing = computed(
+    () => this.formValues().gstEnabled && this.formValues().gstin.trim() === '',
+  );
+
   // A sample receipt built from what is typed in the form, shown next to it.
   protected readonly previewText = computed(() => {
     const settings = this.toSettings(this.formValues());
@@ -217,6 +240,11 @@ export class SettingsPage {
     effect(() => {
       this.fillForm(this.settingsService.settings());
     });
+
+    // A rate field only counts (and is only checked) while its checkbox is ticked.
+    this.form.controls.gstEnabled.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.updateRateFields());
   }
 
   // Adds an empty void reason row at the end.
@@ -244,7 +272,12 @@ export class SettingsPage {
   // Adds an empty order type row at the end.
   protected addOrderType(): void {
     this.form.controls.orderTypes.push(
-      this.createOrderTypeRow({ id: createId(), name: '', charge: 0, isActive: true }),
+      this.createOrderTypeRow({
+        id: createId(),
+        name: '',
+        charge: 0,
+        isActive: true,
+      }),
     );
   }
 
@@ -328,7 +361,10 @@ export class SettingsPage {
       return 'advanced';
     }
     const ordersTabHasProblem =
-      controls.orderTypes.invalid || controls.paymentModes.invalid || controls.voidReasons.invalid;
+      controls.orderTypes.invalid ||
+      controls.paymentModes.invalid ||
+      controls.voidReasons.invalid ||
+      controls.gstPercent.invalid;
     return ordersTabHasProblem ? 'orders' : this.selectedTab();
   }
 
@@ -347,6 +383,16 @@ export class SettingsPage {
       Validators.min(field.min),
       Validators.max(field.max),
       Validators.pattern(/^\d+$/),
+    ]);
+  }
+
+  // A percentage field (the GST rate): a number from 0 to 40, with up to two decimals.
+  private createPercentControl(startValue: number): FormControl<number | null> {
+    return this.formBuilder.control<number | null>(startValue, [
+      Validators.required,
+      Validators.min(0),
+      Validators.max(40),
+      Validators.pattern(/^\d+(\.\d{1,2})?$/),
     ]);
   }
 
@@ -402,7 +448,11 @@ export class SettingsPage {
       phone: values.phone.trim(),
       fssaiNumber: values.fssaiNumber.trim(),
       gstin: values.gstin.trim(),
+      gstEnabled: values.gstEnabled,
+      gstPercent: values.gstPercent ?? DEFAULT_SETTINGS.gstPercent,
+      pricesIncludeGst: values.pricesIncludeGst,
       receiptFooter: values.receiptFooter.trim(),
+      printItemDescriptions: values.printItemDescriptions,
       printAfterOrder: values.printAfterOrder,
       firstOrderNumber: values.firstOrderNumber ?? DEFAULT_SETTINGS.firstOrderNumber,
       receiptWidth: values.receiptWidth ?? DEFAULT_SETTINGS.receiptWidth,
@@ -444,6 +494,22 @@ export class SettingsPage {
     }
 
     this.form.reset(settings);
+    this.updateRateFields();
+  }
+
+  // Switches the GST rate field on or off to match its toggle.
+  // A switched-off field is not checked, so a half-typed rate there cannot block Save.
+  private updateRateFields(): void {
+    this.setFieldAvailable(this.form.controls.gstPercent, this.form.controls.gstEnabled.value);
+  }
+
+  private setFieldAvailable(control: FormControl<number | null>, isAvailable: boolean): void {
+    if (isAvailable && control.disabled) {
+      control.enable({ emitEvent: false });
+    }
+    if (!isAvailable && control.enabled) {
+      control.disable({ emitEvent: false });
+    }
   }
 
   private createVoidReasonRow(voidReason: string): FormControl<string> {

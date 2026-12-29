@@ -50,6 +50,39 @@ describe('OrderService', () => {
     expect(order.total).toBe(130);
   });
 
+  it('copies the item description into the order, and leaves it out when empty', async () => {
+    const combo: MenuItem = {
+      ...CLASSIC,
+      id: 'c',
+      name: 'Combo',
+      description: ' Crunchx + Chaas ',
+    };
+    const order = await service.placeOrder({
+      lines: [
+        { item: combo, quantity: 1 },
+        { item: CLASSIC, quantity: 1 },
+      ],
+      orderTypeId: 'dine-in',
+      paymentModeId: 'cash',
+    });
+
+    expect(order.lines[0].description).toBe('Crunchx + Chaas');
+    expect(order.lines[1].description).toBeUndefined();
+  });
+
+  it('saves who billed the order and who voided it', async () => {
+    const order = await service.placeOrder({
+      lines: [{ item: CLASSIC, quantity: 1 }],
+      orderTypeId: 'dine-in',
+      paymentModeId: 'cash',
+      billedBy: 'counter1@example.com',
+    });
+    expect(order.billedBy).toBe('counter1@example.com');
+
+    const voided = await service.voidOrder(order.id, 'Wrong item', 'admin@example.com');
+    expect(voided.voidedBy).toBe('admin@example.com');
+  });
+
   it('adds the charge of the order type from the settings', async () => {
     const order = await service.placeOrder({
       lines: [{ item: CLASSIC, quantity: 1 }],

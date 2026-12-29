@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { StatusBanner } from '../status-banner/status-banner';
+import { TestEnvironmentBanner } from '../test-environment-banner/test-environment-banner';
 import { Logo } from '../logo/logo';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { AuthService } from '../../services/auth.service';
@@ -9,7 +10,15 @@ import { NAV_ITEMS } from '../../navigation';
 // Page frame shared by all screens: top bar with navigation, and the current page below it.
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, ThemeToggle, StatusBanner],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    Logo,
+    ThemeToggle,
+    StatusBanner,
+    TestEnvironmentBanner,
+  ],
   templateUrl: './app-shell.html',
 })
 export class AppShell {
