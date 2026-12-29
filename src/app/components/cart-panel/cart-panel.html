@@ -21,51 +21,39 @@
     }
 
     @for (line of cartService.lines(); track line.item.id) {
-      <div class="border-b border-line py-3 dark:border-line-dark">
-        <!-- Name, price of one, and remove -->
-        <div class="flex items-start gap-2">
-          <div class="min-w-0 flex-1">
-            <p class="font-bold leading-tight">{{ line.item.name }}</p>
-            <p class="text-sm text-ink/60 dark:text-ink-dark/60">
-              {{ line.item.price | currency: 'INR' : 'symbol' : '1.0-0' }}
-            </p>
-          </div>
+      <!-- One compact row per item: name and price, quantity buttons, line total.
+           The minus button removes the item when the quantity reaches zero. -->
+      <div class="flex items-center gap-2 border-b border-line py-2 dark:border-line-dark">
+        <div class="min-w-0 flex-1">
+          <p class="leading-tight font-bold">{{ line.item.name }}</p>
+          <p class="text-xs text-ink/60 dark:text-ink-dark/60">
+            {{ line.item.price | currency: 'INR' : 'symbol' : '1.0-0' }}
+          </p>
+        </div>
+
+        <div class="flex shrink-0 items-center">
           <button
             type="button"
-            (click)="cartService.removeItem(line.item.id)"
-            aria-label="Remove item"
-            class="size-8 shrink-0 rounded-lg text-ink/40 hover:text-danger dark:text-ink-dark/40"
+            (click)="cartService.changeQuantity(line.item.id, -1)"
+            aria-label="Decrease quantity"
+            class="size-10 rounded-xl bg-ink/5 text-xl font-bold dark:bg-white/10"
           >
-            ✕
+            −
+          </button>
+          <span class="w-7 text-center font-extrabold">{{ line.quantity }}</span>
+          <button
+            type="button"
+            (click)="cartService.changeQuantity(line.item.id, 1)"
+            aria-label="Increase quantity"
+            class="size-10 rounded-xl bg-ink/5 text-xl font-bold dark:bg-white/10"
+          >
+            +
           </button>
         </div>
 
-        <!-- Quantity and the line total -->
-        <div class="mt-2 flex items-center justify-between">
-          <div class="flex items-center gap-1">
-            <button
-              type="button"
-              (click)="cartService.changeQuantity(line.item.id, -1)"
-              aria-label="Decrease quantity"
-              class="size-10 rounded-xl bg-ink/5 text-xl font-bold dark:bg-white/10"
-            >
-              −
-            </button>
-            <span class="w-8 text-center font-extrabold">{{ line.quantity }}</span>
-            <button
-              type="button"
-              (click)="cartService.changeQuantity(line.item.id, 1)"
-              aria-label="Increase quantity"
-              class="size-10 rounded-xl bg-ink/5 text-xl font-bold dark:bg-white/10"
-            >
-              +
-            </button>
-          </div>
-
-          <p class="text-lg font-extrabold">
-            {{ line.item.price * line.quantity | currency: 'INR' : 'symbol' : '1.0-0' }}
-          </p>
-        </div>
+        <p class="w-14 shrink-0 text-right font-extrabold">
+          {{ line.item.price * line.quantity | currency: 'INR' : 'symbol' : '1.0-0' }}
+        </p>
       </div>
     }
   </div>
