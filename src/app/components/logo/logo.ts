@@ -10,11 +10,15 @@ import { Component, input } from '@angular/core';
       <img
         src="ShreeRam.png"
         alt=""
-        [class]="withTagline() ? 'size-12 shrink-0' : 'size-9 shrink-0'"
+        [class]="withTagline() ? 'size-10 shrink-0 sm:size-12' : 'size-9 shrink-0'"
         class="dark:brightness-0 dark:invert"
       />
       @if (withTagline()) {
-        <img src="crunchx-logo.png" alt="CrunchX by Ram Bhandaar" class="h-14 w-auto" />
+        <img
+          src="crunchx-logo.png"
+          alt="CrunchX by Ram Bhandaar"
+          class="h-12 min-w-0 w-auto object-contain sm:h-14"
+        />
       } @else {
         <img src="crunchx-wordmark.png" alt="CrunchX" class="h-6 w-auto" />
       }
