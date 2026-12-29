@@ -1,4 +1,4 @@
-<div class="h-full overflow-y-auto rounded-2xl bg-panel p-4 shadow-sm dark:bg-panel-dark">
+<div class="h-full overflow-y-auto rounded-2xl bg-panel p-4 shadow-soft dark:bg-panel-dark">
   <div
     class="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]"
   >
@@ -9,10 +9,13 @@
           type="button"
           (click)="itemAdded.emit(item)"
           [disabled]="!item.available"
-          [class]="getQuantity(item.id) > 0 ? inCartClasses : notInCartClasses"
+          [class]="
+            (getQuantity(item.id) > 0 ? inCartClasses : notInCartClasses) +
+            ' ' +
+            getTone(item.category).card
+          "
           class="flex h-full min-h-32 w-full overflow-hidden rounded-2xl border-2 text-left transition active:scale-95 disabled:opacity-50 disabled:active:scale-100"
         >
-          <span [class]="getCategoryColour(item.category)" class="w-2 shrink-0"></span>
           <span class="flex flex-1 flex-col p-3">
             <span class="font-bold leading-tight">{{ item.name }}</span>
             @if (item.description) {
@@ -22,7 +25,7 @@
             }
             @if (item.available) {
               <span
-                class="mt-auto flex h-9 items-center text-lg font-extrabold text-brand-red dark:text-brand-orange"
+                class="mt-auto flex h-9 w-fit items-center rounded-full bg-white/80 px-3 text-lg font-extrabold text-brand-red dark:bg-black/25 dark:text-brand-orange"
               >
                 {{ item.price | currency: 'INR' : 'symbol' : '1.0-0' }}
               </span>

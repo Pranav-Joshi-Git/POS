@@ -6,8 +6,9 @@
 
 @for (group of groups(); track group.name) {
   <h3
-    class="mt-4 mb-1 text-xs font-bold tracking-wide text-ink/50 uppercase first:mt-0 dark:text-ink-dark/50"
+    class="mt-4 mb-1 flex items-center gap-2 text-xs font-bold tracking-wide text-ink/50 uppercase first:mt-0 dark:text-ink-dark/50"
   >
+    <span [class]="getTone(group.name).dot" class="size-2.5 rounded-full"></span>
     {{ group.name }}
   </h3>
 

@@ -1,6 +1,6 @@
 <div class="mx-auto max-w-5xl space-y-4 p-3 lg:p-4">
   <!-- Title and the days to show -->
-  <section class="rounded-2xl bg-panel p-4 shadow-sm lg:p-5 dark:bg-panel-dark">
+  <section class="rounded-2xl bg-panel p-4 shadow-soft lg:p-5 dark:bg-panel-dark">
     <h1 class="text-xl font-extrabold">Reports</h1>
 
     <div class="mt-3 flex flex-wrap gap-2">
@@ -54,23 +54,23 @@
   @if (report(); as report) {
     <!-- Main numbers -->
     <section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div class="rounded-2xl bg-panel p-4 shadow-sm dark:bg-panel-dark">
+      <div class="rounded-2xl bg-panel p-4 shadow-soft dark:bg-panel-dark">
         <p class="text-sm text-ink/60 dark:text-ink-dark/60">Sales</p>
         <p class="mt-1 text-2xl font-extrabold">
           {{ report.sales | currency: 'INR' : 'symbol' : '1.0-0' }}
         </p>
       </div>
-      <div class="rounded-2xl bg-panel p-4 shadow-sm dark:bg-panel-dark">
+      <div class="rounded-2xl bg-panel p-4 shadow-soft dark:bg-panel-dark">
         <p class="text-sm text-ink/60 dark:text-ink-dark/60">Orders</p>
         <p class="mt-1 text-2xl font-extrabold">{{ report.orderCount }}</p>
       </div>
-      <div class="rounded-2xl bg-panel p-4 shadow-sm dark:bg-panel-dark">
+      <div class="rounded-2xl bg-panel p-4 shadow-soft dark:bg-panel-dark">
         <p class="text-sm text-ink/60 dark:text-ink-dark/60">Average order</p>
         <p class="mt-1 text-2xl font-extrabold">
           {{ report.averageOrderValue | currency: 'INR' : 'symbol' : '1.0-0' }}
         </p>
       </div>
-      <div class="rounded-2xl bg-panel p-4 shadow-sm dark:bg-panel-dark">
+      <div class="rounded-2xl bg-panel p-4 shadow-soft dark:bg-panel-dark">
         <p class="text-sm text-ink/60 dark:text-ink-dark/60">Voided orders</p>
         <p class="mt-1 text-2xl font-extrabold">{{ report.voidedCount }}</p>
         <p class="text-sm text-ink/60 dark:text-ink-dark/60">
@@ -80,17 +80,17 @@
     </section>
 
     <!-- Daily sales chart -->
-    <section class="rounded-2xl bg-panel p-4 shadow-sm lg:p-5 dark:bg-panel-dark">
+    <section class="rounded-2xl bg-panel p-4 shadow-soft lg:p-5 dark:bg-panel-dark">
       <app-sales-chart [days]="report.days" />
     </section>
 
     <div class="grid gap-4 lg:grid-cols-2">
       <!-- How customers paid, what type of order, and which categories sold -->
-      <section class="rounded-2xl bg-panel p-4 shadow-sm lg:p-5 dark:bg-panel-dark">
+      <section class="rounded-2xl bg-panel p-4 shadow-soft lg:p-5 dark:bg-panel-dark">
         <app-share-chart title="Payment" [slices]="paymentSlices()" />
       </section>
 
-      <section class="rounded-2xl bg-panel p-4 shadow-sm lg:p-5 dark:bg-panel-dark">
+      <section class="rounded-2xl bg-panel p-4 shadow-soft lg:p-5 dark:bg-panel-dark">
         <app-share-chart title="Order type" [slices]="orderTypeSlices()" />
         @if (report.extraCharges > 0) {
           <p class="mt-3 text-sm text-ink/60 dark:text-ink-dark/60">
@@ -100,7 +100,7 @@
         }
       </section>
 
-      <section class="rounded-2xl bg-panel p-4 shadow-sm lg:p-5 dark:bg-panel-dark">
+      <section class="rounded-2xl bg-panel p-4 shadow-soft lg:p-5 dark:bg-panel-dark">
         <app-share-chart title="Sales by category" [slices]="categorySlices()" />
         <p class="mt-3 text-sm text-ink/60 dark:text-ink-dark/60">
           Items only, without order type charges. Orders saved before categories were recorded are
@@ -110,7 +110,7 @@
 
       <!-- GST collected (only when there was any in these days) -->
       @if (report.cgst + report.sgst > 0) {
-        <section class="rounded-2xl bg-panel p-4 shadow-sm lg:p-5 dark:bg-panel-dark">
+        <section class="rounded-2xl bg-panel p-4 shadow-soft lg:p-5 dark:bg-panel-dark">
           <h2 class="text-lg font-extrabold">GST</h2>
           <dl class="mt-3 space-y-2">
             @if (report.cgst + report.sgst > 0) {
@@ -138,7 +138,7 @@
       }
 
       <!-- Best selling items -->
-      <section class="rounded-2xl bg-panel p-4 shadow-sm lg:p-5 dark:bg-panel-dark">
+      <section class="rounded-2xl bg-panel p-4 shadow-soft lg:p-5 dark:bg-panel-dark">
         <h2 class="text-lg font-extrabold">Top items</h2>
         @if (report.topItems.length === 0) {
           <p class="mt-3 text-sm text-ink/50 dark:text-ink-dark/50">No sales in these days.</p>
@@ -171,7 +171,7 @@
 
     <!-- Voided orders by reason -->
     @if (report.voidReasons.length > 0) {
-      <section class="rounded-2xl bg-panel p-4 shadow-sm lg:p-5 dark:bg-panel-dark">
+      <section class="rounded-2xl bg-panel p-4 shadow-soft lg:p-5 dark:bg-panel-dark">
         <h2 class="text-lg font-extrabold">Voided orders by reason</h2>
         <table class="mt-3 w-full text-left">
           <thead

@@ -1,6 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 import { MenuItem } from '../../models/menu-item.model';
+import { CategoryTone, getCategoryTone } from '../../utils/category-tones';
 
 // A heading and the items under it.
 interface ItemGroup {
@@ -45,4 +46,9 @@ export class MenuItemList {
 
     return groups.filter((group) => group.items.length > 0);
   });
+
+  // The colours of a category, for the dot next to its heading.
+  protected getTone(category: string): CategoryTone {
+    return getCategoryTone(category, this.categories());
+  }
 }

@@ -9,19 +9,21 @@
     <app-logo class="shrink-0 xl:ml-3 xl:w-44" />
 
     <!-- Tabs in the top bar (tablet and bigger). On phones they move to the bottom bar. -->
-    <nav class="hidden flex-1 gap-1 overflow-x-auto md:ml-4 md:flex">
-      @for (item of navItems(); track item.path) {
-        <a
-          [routerLink]="item.path"
-          routerLinkActive
-          #link="routerLinkActive"
-          [routerLinkActiveOptions]="{ exact: item.path === '/' }"
-          [class]="link.isActive ? activeLinkClasses : normalLinkClasses"
-          class="rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap"
-        >
-          {{ item.label }}
-        </a>
-      }
+    <nav class="hidden flex-1 md:ml-4 md:flex">
+      <div class="flex gap-1 overflow-x-auto rounded-full bg-ink/5 p-1 dark:bg-white/5">
+        @for (item of navItems(); track item.path) {
+          <a
+            [routerLink]="item.path"
+            routerLinkActive
+            #link="routerLinkActive"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            [class]="link.isActive ? activeLinkClasses : normalLinkClasses"
+            class="rounded-full px-4 py-1.5 text-sm font-bold whitespace-nowrap"
+          >
+            {{ item.label }}
+          </a>
+        }
+      </div>
     </nav>
 
     <div class="flex items-center gap-2">

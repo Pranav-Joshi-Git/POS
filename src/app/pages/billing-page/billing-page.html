@@ -12,7 +12,7 @@
 
   @if (isMenuEmpty()) {
     <div
-      class="grid place-items-center rounded-2xl bg-panel p-6 text-center shadow-sm dark:bg-panel-dark"
+      class="grid place-items-center rounded-2xl bg-panel p-6 text-center shadow-soft dark:bg-panel-dark"
     >
       <div>
         <p class="text-lg font-bold">The menu is empty.</p>
@@ -60,7 +60,7 @@
     type="button"
     (click)="openCart()"
     [disabled]="cartItemCount() === 0"
-    class="flex min-h-14 items-center justify-between rounded-2xl bg-brand-orange px-5 font-extrabold text-ink disabled:opacity-40 md:hidden"
+    class="flex min-h-14 items-center justify-between rounded-full bg-brand-orange px-5 font-extrabold text-ink disabled:opacity-40 md:hidden"
   >
     @if (cartItemCount() === 0) {
       <span>Cart is empty</span>
