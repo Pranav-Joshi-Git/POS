@@ -34,30 +34,22 @@
           </span>
         </button>
 
-        <!-- Quantity stepper (minus, count, plus), shown only when the item is in the cart -->
+        <!-- Quantity badge and minus button, shown only when the item is in the cart -->
         @if (getQuantity(item.id) > 0) {
-          <div
-            class="absolute right-3 bottom-3 flex items-center rounded-full bg-panel p-0.5 shadow-soft dark:bg-panel-dark"
-          >
+          <div class="absolute right-3.5 bottom-3.5 flex items-center gap-1">
             <button
               type="button"
               (click)="itemRemoved.emit(item)"
               aria-label="Remove one"
-              class="size-10 rounded-full text-xl font-bold hover:bg-ink/5 dark:hover:bg-white/10"
+              class="size-9 rounded-full bg-panel text-xl font-bold shadow dark:bg-panel-dark"
             >
               −
             </button>
-            <span class="min-w-8 text-center text-lg font-extrabold">
+            <span
+              class="flex h-9 min-w-9 items-center justify-center rounded-full bg-brand-orange px-2 font-extrabold text-ink"
+            >
               {{ getQuantity(item.id) }}
             </span>
-            <button
-              type="button"
-              (click)="itemAdded.emit(item)"
-              aria-label="Add one"
-              class="size-10 rounded-full bg-brand-orange text-xl font-bold text-ink"
-            >
-              +
-            </button>
           </div>
         }
       </div>
