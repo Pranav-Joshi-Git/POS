@@ -37,10 +37,9 @@ export class AppShell {
   }
 
   // Look of a nav link for the page we are on, and for all other pages.
-  protected readonly activeLinkClasses =
-    'bg-panel text-brand-red shadow-soft dark:bg-panel-dark dark:text-brand-orange';
+  protected readonly activeLinkClasses = 'bg-brand-orange/15 text-brand-red dark:text-brand-orange';
   protected readonly normalLinkClasses =
-    'text-ink/60 hover:text-ink dark:text-ink-dark/60 dark:hover:text-ink-dark';
+    'text-ink/60 hover:bg-ink/5 hover:text-ink dark:text-ink-dark/60 dark:hover:bg-white/10 dark:hover:text-ink-dark';
 
   // Look of a link in the bottom bar on phones.
   protected readonly activeBottomClasses =
