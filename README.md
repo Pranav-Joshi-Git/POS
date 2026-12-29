@@ -14,7 +14,7 @@ This file is written as a hand-over (KT) document. If you have just cloned the r
 | **Login** | Firebase Authentication (email + password) |
 | **Hosting** | Firebase Hosting (site `crunchx-pos`) |
 | **Printing** | Helett pocketPOS Lite 58mm (203 DPI, Bluetooth + USB-C) through the RawBT Android app |
-| **Tests** | 142 unit tests (Vitest via `ng test`) + 25 security-rule tests (Firestore emulator) |
+| **Tests** | 158 unit tests (Vitest via `ng test`) + 27 security-rule tests (Firestore emulator) |
 | **Devices** | One counter Android tablet (Chrome), plus phones and a laptop for the owner. Fully responsive |
 
 ## Contents
@@ -74,8 +74,8 @@ How it works: the live Firebase settings are in `src/app/data/firebase-config.ts
 | Command | What it does |
 |---|---|
 | `npm start` | Local dev server, dev data |
-| `npm test -- --watch=false` | Unit tests, one run (142 tests) |
-| `npm run test:rules` | Firestore security-rule tests (25 checks, needs Java) |
+| `npm test -- --watch=false` | Unit tests, one run (158 tests) |
+| `npm run test:rules` | Firestore security-rule tests (27 checks, needs Java) |
 | `npx prettier --write "src/**/*.{ts,html,css}"` | Format the code (run from the project root) |
 | `npm run build` | Production build with **live** settings |
 | `npm run build:staging` | Production build with **dev** settings |
@@ -133,7 +133,7 @@ Follow one order from the counter to the monthly report. Almost every file in th
 5. **Confirm.** `order-confirm-dialog` shows the total. "Confirm & Print" calls `OrderService.placeOrder`, which copies the item names, prices, order type name, payment mode name and extra charge **into the order**, so later menu or settings edits never change history.
 6. **Save.** `FirestoreOrderStorage.placeOrder` runs **one Firestore transaction**: read today's counter `counters/{YYYY-MM-DD}`, take the next number (101, 102...), write the counter and the order together. Two devices ordering at the same instant can never get the same number. The security rules double-check the numbering (section 5).
 7. **Print.** Unless switched off in Settings, `PrintService` sends the 32-character receipt text to the RawBT app on the tablet, which prints it on the Bluetooth printer. One strip: kitchen slip (no prices), a "TEAR HERE" gap, then the customer bill. The printer has no cutter.
-8. **Orders.** The Orders screen lists a day's orders. An order can be printed again or **voided** (reason required; "Other" needs a note). A void sets `voidedAt` and `voidReason`. Nothing else on an order can ever change, and orders can never be deleted.
+8. **Orders.** The Orders screen lists a day's orders. An order can be printed again or **voided** (reason required; "Other" needs a note). A void sets `voidedAt`, `voidReason` and `voidedBy` (the email of who did it). Nothing else on an order can ever change, and orders can never be deleted.
 9. **Reports.** The Reports screen reads the orders of a date range (`getOrdersBetween`), `buildReport` turns them into totals, charts and top items, and the owner can download the same orders as a CSV. Voided orders are excluded from sales but stay in the CSV, marked Voided.
 10. **Guard rails.** `ReadCounterService` counts database reads on the device and `StatusBanner` warns at a chosen share of the free daily quota. Database errors are turned into readable messages (`database-error.ts`).
 
@@ -179,7 +179,7 @@ Other services: `CartService` (the order being built), `ConfirmService` (our own
 - State is held in **signals**; forms are typed reactive forms.
 - Money is rupees as plain numbers: item prices and totals are whole rupees. Only CGST, SGST and round off can have paise (for example 1.75). They are worked out in whole **paise** inside `utils/order-amounts.ts`, so there are no floating-point errors, and the order total is always rounded to a whole rupee. Days are `YYYY-MM-DD` text in **IST** (`utils/ist-date.ts`), whatever timezone the device is in.
 - Natives like the browser date picker and dropdown list were replaced with our own components on purpose (the owner found the native ones dated and inconsistent).
-- Dark mode uses Tailwind's `dark:` variant with a `dark` class on the root; brand colours and chart colours are tokens in `src/styles.css`.
+- Dark mode uses Tailwind's `dark:` variant with a `dark` class on the root; brand colours, surfaces, the soft card shadow and chart colours are tokens in `src/styles.css`. Each menu category gets a colour from its position in the category list (`utils/category-tones.ts`, 8 tones): a bar on the item cards and the selected chip on Billing. Reordering categories therefore changes their colours. The font is Plus Jakarta Sans.
 
 ## 4. Data model (Firestore)
 
@@ -196,7 +196,7 @@ outlets/{outletId}/
 `users/{uid}` is created by hand in the console (section 9). `outletId` is `main` for the one outlet today; a second outlet is just another id.
 
 **Order** (`models/order.model.ts`) - a self-contained snapshot, also the invoice:
-`id` (`20261228-101`), `orderNumber`, `isoDate` (IST day), `createdAt` (ISO time), `orderType` + `orderTypeName`, `paymentMode` + `paymentModeName`, `lines[] { name, quantity, unitPrice, category }`, `subtotal`, `extraCharge`, optional `gst { percent, pricesIncludeGst, taxableAmount, cgst, sgst }`, optional `roundOff`, `total` (whole rupees, includes GST), and after a void `voidedAt` + `voidReason`. The GST object is copied from the Settings of that moment and left out when GST was off, so old orders and reports never change when Settings change.
+`id` (`20261228-101`), `orderNumber`, `isoDate` (IST day), `createdAt` (ISO time), `orderType` + `orderTypeName`, `paymentMode` + `paymentModeName`, `lines[] { name, quantity, unitPrice, category, description? }`, `subtotal`, `extraCharge`, optional `gst { percent, pricesIncludeGst, taxableAmount, cgst, sgst }`, optional `roundOff`, `total` (whole rupees, includes GST), optional `billedBy` (email of the login that made the order), and after a void `voidedAt` + `voidReason` + `voidedBy`. A line's `description` is copied from the menu item (the KOT always prints it, the bill only when Settings → Receipt allows it). The GST object is copied from the Settings of that moment and left out when GST was off, so old orders and reports never change when Settings change.
 Names and prices are **copied** into the order. That is why options and menu items can be edited or deleted freely without rewriting history.
 
 **Settings** (`models/settings.model.ts`): `outletName`, `tagline`, `address`, `phone`, `gstin`, `fssaiNumber`, `gstEnabled`, `gstPercent`, `pricesIncludeGst`, `receiptFooter`, `printAfterOrder`, `counterCanVoid`, `voidReasons[]`, `paymentModes[] { id, name, isActive }`, `orderTypes[] { id, name, charge, isActive }`, and the Advanced numbers `firstOrderNumber`, `receiptWidth`, `tearGapLines`, `endBlankLines`, `maxReportDays`, `readWarningPercent`.
@@ -217,10 +217,10 @@ All the real protection is in **`firestore.rules`**; hiding buttons in the UI is
 
 - A person only ever reaches the outlet named in their own `users` record.
 - **Creating an order** must come with a counter update in the same commit: the rules use `getAfter()` to check `order.orderNumber == counter.lastNumber`. The order must not arrive already voided and must have items.
-- **Voiding** may change exactly `voidedAt` and `voidReason`, once. Admin may always; a counter login may only when Settings has `counterCanVoid = true` (the rules read that setting).
+- **Voiding** may change exactly `voidedAt`, `voidReason` and `voidedBy`, once. `voidedBy` (and `billedBy` on create), when present, must equal the signed-in email. Admin may always; a counter login may only when Settings has `counterCanVoid = true` (the rules read that setting).
 - The first number of a day must equal the `firstOrderNumber` setting (101 if settings were never saved).
 
-The rules are covered by `rules-tests/rules.test.mjs` (25 checks: signed-out access, cross-outlet access, role limits, numbering, immutability, void permission). **Run them after every change to `firestore.rules`.**
+The rules are covered by `rules-tests/rules.test.mjs` (27 checks: signed-out access, cross-outlet access, role limits, numbering, immutability, void permission). **Run them after every change to `firestore.rules`.**
 
 ## 6. What is configurable and where
 
@@ -251,7 +251,7 @@ Rule of thumb in this project: **nothing the owner might want to change is hard-
 
 - **How it prints.** `PrintService.print(text)`: on Android it opens a `rawbt:base64,...` link, which hands the text to the **RawBT** app; on other devices it opens the browser's print window on a 58mm page. RawBT must be installed and the printer paired inside RawBT.
 - **First use on a tablet:** Chrome asks once to open RawBT ("Always allow"). After that it prints silently. Set RawBT and Chrome to "Unrestricted" battery use so printing works after idle time.
-- **Receipt layout** (`utils/receipt-builder.ts`, plain monospace text): kitchen slip with no prices, a gap (`tearGapLines` blank lines, a `TEAR HERE` line, 2 blank lines), then the customer bill (outlet details, order number and time, payment mode, items, then, where they apply, "Items (before GST)" (or Subtotal when there is no GST), CGST, SGST, the order type charge and round off, then the grand total, footer), then `endBlankLines` blank lines. Width comes from `receiptWidth` (32 for 58mm).
+- **Receipt layout** (`utils/receipt-builder.ts`, plain monospace text): kitchen slip with no prices, a gap (`tearGapLines` blank lines, a `TEAR HERE` line, 2 blank lines), then the customer bill (outlet details, order number and time, payment mode, items (when prices include GST each line is printed without GST, so the lines add up to "Items (before GST)"; the item description prints under a line when Settings → Receipt allows it, and always on the kitchen slip), then, where they apply, "Items (before GST)" (or Subtotal when there is no GST), CGST, SGST, the order type charge and round off, then the grand total, footer), then `endBlankLines` blank lines. Width comes from `receiptWidth` (32 for 58mm).
 - Amounts print as **`Rs.`**, not `₹`, because many thermal printers cannot print the rupee sign.
 - A voided order's bill is marked `*** VOID ***`.
 - **Printer test page:** Settings → Receipt → "Printer test page" (Admin only) prints a ruler and a sample receipt without making an order. Use it on every new printer or tablet.
@@ -292,7 +292,7 @@ The Firebase CLI is already linked through `.firebaserc` (default project `crunc
 - **Role change:** the role is read from `users/{uid}` when the app starts or someone signs in, so a device picks up a new role after a refresh or a new sign-in. The security rules read the record on every request, so the new role (or a deleted record) is enforced at once on the server.
 - **Password change:** an already signed-in device can keep working for up to about an hour (the lifetime of its login token). The new password is needed at the next sign-in.
 - **Cutting someone off:** there is no "sign out everywhere" in the app. Delete their `users/{uid}` document (every database request is refused immediately; the app then shows the load error or signs them out) and disable the login in Authentication. Disabling alone stops new sign-ins, but a device that is already signed in can keep reading and writing for up to about an hour.
-- **No audit trail:** orders do not record who placed or voided them. Give each person their own login instead of sharing one.
+- **Audit trail:** each order stores `billedBy` and, when voided, `voidedBy` (the login email). Give each person their own login instead of sharing one, so these mean something.
 
 **Add a second outlet (for example a franchise)**
 - Choose an id such as `outlet2`. Create the person's login with `outletId = outlet2`.
@@ -389,7 +389,7 @@ The menu, settings and counters are tiny and do not change this. In practice the
 - The *master* role and a multi-outlet overview are not built.
 - GST is built but **switched off** until the owner turns it on in Settings → Orders. It is one outlet-wide rate (no per-item rates, no HSN codes, no separate tax invoice layout). Whether the outlet may collect GST, which rate applies, are for the owner and their accountant to decide.
 - Left out of version 1 on purpose: item notes, discounts, a free-item toggle, customer records (name or phone) and inventory. An order is also the invoice: one record, one number.
-- Not done: cash "amount received / change" on Billing, category reordering, a transparent logo PNG for dark mode (a CSS filter is used), a PWA install prompt, importing Zoho history.
+- Not done: cash "amount received / change" on Billing, a PWA install prompt, importing Zoho history. Reports charts do not use the category colours.
 - Parked ideas: a Capacitor Android app with direct printing; a Hindi version of the Help pages.
 
 ## 14. Where do I change X?
@@ -402,7 +402,8 @@ The menu, settings and counters are tiny and do not change this. In practice the
 | Receipt layout | `utils/receipt-builder.ts` (and its spec) |
 | GST maths | `utils/order-amounts.ts` (and its spec); the bill lines on screen are `components/bill-breakdown` |
 | How reports are worked out | `utils/report-builder.ts` |
-| CSV columns | `utils/orders-csv.ts` |
+| CSV columns (the last two are Billed by and Voided by) | `utils/orders-csv.ts` |
+| Category colours | `utils/category-tones.ts` |
 | Who can see which screen | `navigation.ts` and `app.routes.ts` (keep the two in step) |
 | Security rules | `firestore.rules`, then `npm run test:rules` |
 | Where data is saved | `services/firestore-*-storage.ts` and the bindings in `app.config.ts` |

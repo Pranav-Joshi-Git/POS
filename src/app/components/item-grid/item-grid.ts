@@ -21,7 +21,7 @@ export class ItemGrid {
   protected readonly inCartClasses =
     'border-brand-orange bg-brand-orange/5 shadow-soft dark:bg-panel-dark';
   protected readonly notInCartClasses =
-    'border-transparent bg-panel shadow-soft dark:bg-panel-dark';
+    'border-transparent bg-panel shadow-soft hover:border-brand-orange/60 disabled:hover:border-transparent dark:bg-panel-dark';
 
   // The colours of an item's category (neutral for an item with no category).
   protected getTone(category: string): CategoryTone {

@@ -31,8 +31,8 @@ export const COUNTER_GUIDE: HelpSection[] = [
     id: 'counter-order',
     title: 'Taking an order (Billing)',
     steps: [
-      'Pick a category on the left (or the chips at the top on a phone), then tap an item to add one. Tap it again to add another.',
-      'In the order panel use − and + to change a quantity, ✕ to remove an item, or Clear to start again. On a phone, tap the "View order" bar at the bottom to open the order.',
+      'Pick a category on the left (or the chips at the top on a phone); the number next to it is how many items it has. Then tap an item to add one. Tap it again to add another, or use the − on the card to take one off.',
+      'In the order panel use − and + to change a quantity (− on a single item removes it), or Clear to start again. On a phone, tap the "View order" bar at the bottom to open the order.',
       'Choose the order type, for example Dine-In or Takeaway. A type with an extra charge shows it, like +₹5, and it is added to the total.',
       'Tap the payment button, for example Cash or UPI. A "Confirm order" box shows the items and total. If the owner has switched on GST, it shows as extra lines above the total (CGST and SGST are the two halves of GST), and the total is rounded to the nearest rupee.',
       'Tap "Confirm & Print". The order is saved with the next order number and the receipt prints.',
@@ -189,10 +189,11 @@ export const ADMIN_GUIDE: HelpSection[] = [
     title: 'Categories',
     steps: [
       'Open Menu and tap "Edit categories" next to the Category field.',
-      'Add a new category, rename one, or delete one.',
+      'Add a new category, rename one, delete one, or use the ↑ and ↓ arrows to change the order. That order is the order on the Billing screen.',
     ],
     notes: [
       'Renaming a category moves its items to the new name.',
+      'Each category gets a colour from its place in the list, shown on the Billing screen. Moving a category up or down changes its colour.',
       'Deleting a category does not delete its items. They stay on the menu without a category, and show under "All" on the Billing screen.',
       'Reports groups sales by the category an item had when it was sold.',
     ],
@@ -258,12 +259,13 @@ export const ADMIN_GUIDE: HelpSection[] = [
     title: 'Outlet details, receipt and printing',
     steps: [
       'Settings → Outlet: name, tagline, address, phone, GSTIN and FSSAI number. They print at the top of the bill; GSTIN and FSSAI print only when filled in.',
-      'Settings → Receipt: the footer text, and whether a receipt prints as soon as an order is saved. A live preview shows exactly what will print.',
+      'Settings → Receipt: the footer text, whether a receipt prints as soon as an order is saved, and whether the item descriptions print on the bill. A live preview shows exactly what will print.',
       'Tap Save settings after any change.',
     ],
     notes: [
       'Printing goes through the RawBT app on Android. The Printer test page (Settings → Receipt) prints a ruler and a sample receipt so you can check the width and the tear gap.',
       'Receipt amounts print as "Rs." because many thermal printers cannot print the ₹ sign.',
+      'The kitchen slip always prints the item description under the item (for example what is in a combo), so the kitchen knows what to make.',
       'Switch off "Print the receipt as soon as an order is saved" when you are testing on a computer; otherwise every order opens the browser\'s print window.',
     ],
   },
@@ -272,11 +274,11 @@ export const ADMIN_GUIDE: HelpSection[] = [
     title: 'Reports and downloading orders',
     steps: [
       'Open Reports and pick Today, Yesterday, Last 7 days or This month, or choose From and To dates.',
-      'The numbers cover Sales, Orders, Average order and Voided orders, with charts by day, payment mode, order type and category, a Top items list and Voided orders by reason. When GST was collected, a "GST" card shows the amounts.',
+      'The numbers cover Sales, Orders, Average order and Voided orders, with charts by day, payment mode, order type and category, a Top items list (beside the category chart) and Voided orders by reason. When GST was collected, a "GST" card shows the amounts.',
       'Tap "Download orders (CSV)" to save the orders of the shown days. It opens in Excel or Google Sheets.',
     ],
     notes: [
-      'Voided orders are left out of sales but are in the CSV, marked Voided.',
+      'Voided orders are left out of sales but are in the CSV, marked Voided. The CSV also has who billed each order and who voided it (their login email).',
       'The longest range is set in Settings → Advanced. Long ranges use more of the free database limit.',
       'There are no automatic backups on the free plan, so download the CSV regularly (for example at the end of every month) and keep the files safe. Menu → Export saves the menu as a file in the same way.',
     ],
