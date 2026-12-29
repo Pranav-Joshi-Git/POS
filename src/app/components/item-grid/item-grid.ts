@@ -18,8 +18,10 @@ export class ItemGrid {
   readonly itemAdded = output<MenuItem>();
   readonly itemRemoved = output<MenuItem>();
 
-  protected readonly inCartClasses = 'border-brand-orange shadow-soft';
-  protected readonly notInCartClasses = 'border-transparent shadow-soft hover:-translate-y-px';
+  protected readonly inCartClasses =
+    'border-brand-orange bg-brand-orange/5 shadow-soft dark:bg-panel-dark';
+  protected readonly notInCartClasses =
+    'border-transparent bg-panel shadow-soft dark:bg-panel-dark';
 
   // The colours of an item's category (neutral for an item with no category).
   protected getTone(category: string): CategoryTone {

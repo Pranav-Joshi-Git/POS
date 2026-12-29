@@ -6,7 +6,7 @@
       type="button"
       (click)="categorySelected.emit(category)"
       [class]="getButtonClasses(position)"
-      class="flex min-h-12 shrink-0 items-center gap-2.5 rounded-full px-4 text-left text-sm font-bold whitespace-nowrap lg:whitespace-normal"
+      class="flex min-h-12 shrink-0 items-center gap-2.5 rounded-xl px-4 text-left text-sm font-bold whitespace-nowrap lg:whitespace-normal"
     >
       @if (getTone(position); as tone) {
         <span [class]="tone.dot" class="size-2.5 shrink-0 rounded-full"></span>

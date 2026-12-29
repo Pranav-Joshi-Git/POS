@@ -9,11 +9,7 @@
           type="button"
           (click)="itemAdded.emit(item)"
           [disabled]="!item.available"
-          [class]="
-            (getQuantity(item.id) > 0 ? inCartClasses : notInCartClasses) +
-            ' ' +
-            getTone(item.category).card
-          "
+          [class]="getQuantity(item.id) > 0 ? inCartClasses : notInCartClasses"
           class="flex h-full min-h-32 w-full overflow-hidden rounded-2xl border-2 text-left transition active:scale-95 disabled:opacity-50 disabled:active:scale-100"
         >
           <span [class]="getTone(item.category).dot" class="w-2 shrink-0"></span>
@@ -26,7 +22,7 @@
             }
             @if (item.available) {
               <span
-                class="mt-auto flex h-9 w-fit items-center rounded-full bg-white/80 px-3 text-lg font-extrabold text-brand-red dark:bg-black/25 dark:text-brand-orange"
+                class="mt-auto flex h-9 items-center text-lg font-extrabold text-brand-red dark:text-brand-orange"
               >
                 {{ item.price | currency: 'INR' : 'symbol' : '1.0-0' }}
               </span>

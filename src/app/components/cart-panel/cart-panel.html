@@ -114,7 +114,7 @@
           type="button"
           (click)="onPay(paymentMode.id)"
           [disabled]="cartService.lines().length === 0"
-          class="min-h-14 rounded-full bg-brand-orange px-2 text-lg font-extrabold text-ink disabled:opacity-40"
+          class="min-h-14 rounded-2xl bg-brand-orange px-2 text-lg font-extrabold text-ink disabled:opacity-40"
         >
           {{ paymentMode.name }}
         </button>
