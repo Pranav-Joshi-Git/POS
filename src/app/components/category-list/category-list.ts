@@ -10,6 +10,8 @@ import { CategoryTone, getCategoryTone } from '../../utils/category-tones';
 export class CategoryList {
   readonly categories = input.required<string[]>();
   readonly selected = input.required<string>();
+  // How many items each category has, by category name ("All" included).
+  readonly counts = input<Record<string, number>>({});
   readonly categorySelected = output<string>();
 
   // The first entry is "All"; it has no colour of its own.

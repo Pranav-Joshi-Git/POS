@@ -6,9 +6,10 @@
       type="button"
       (click)="categorySelected.emit(category)"
       [class]="getButtonClasses(position)"
-      class="flex min-h-12 shrink-0 items-center rounded-xl px-4 text-left text-sm font-bold whitespace-nowrap lg:whitespace-normal"
+      class="flex min-h-12 shrink-0 items-center justify-between gap-3 rounded-xl px-4 text-left text-sm font-bold whitespace-nowrap lg:whitespace-normal"
     >
-      {{ category }}
+      <span>{{ category }}</span>
+      <span class="text-xs font-semibold opacity-60">{{ counts()[category] ?? 0 }}</span>
     </button>
   }
 </nav>

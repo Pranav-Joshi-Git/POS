@@ -57,6 +57,16 @@ export class BillingPage {
     ...this.menuService.categories(),
   ]);
 
+  // Number of items in each category, plus the total under "All". Shown next to the names.
+  protected readonly categoryCounts = computed(() => {
+    const allItems = this.menuService.items();
+    const counts: Record<string, number> = { [ALL_CATEGORIES]: allItems.length };
+    for (const item of allItems) {
+      counts[item.category] = (counts[item.category] ?? 0) + 1;
+    }
+    return counts;
+  });
+
   // Items to show for the selected category.
   // If the selected category no longer exists (for example it was deleted), all items are shown.
   protected readonly visibleItems = computed(() => {
