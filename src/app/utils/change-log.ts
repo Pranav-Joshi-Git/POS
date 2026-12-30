@@ -2,7 +2,7 @@ import { ChangeDraft, ChangeLogEntry, FieldChange } from '../models/change-log.m
 import { MenuItem } from '../models/menu-item.model';
 import { PaymentModeOption, OrderTypeOption, Settings } from '../models/settings.model';
 import { createId } from './create-id';
-import { getIstIsoDate } from './ist-date';
+import { getIstIsoDate, getIstIsoDateTime } from './ist-date';
 
 // Readable names for the settings, used in the change log. A setting that is not listed here
 // shows under its code name, so a new setting is still logged even if nobody added a label.
@@ -245,6 +245,7 @@ export function buildChangeEntry(draft: ChangeDraft, changedBy: string, now: Dat
     ...draft,
     id: createId(),
     changedAt: now.toISOString(),
+    changedAtIst: getIstIsoDateTime(now),
     isoDate: getIstIsoDate(now),
     changedBy,
   };

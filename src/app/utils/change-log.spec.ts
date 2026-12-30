@@ -138,6 +138,7 @@ describe('buildChangeEntry', () => {
     const draft = describeItemChange(null, BIG_CRUNCH)!;
     const entry = buildChangeEntry(draft, 'owner@example.com', new Date('2026-12-29T20:30:00Z'));
     expect(entry.changedAt).toBe('2026-12-29T20:30:00.000Z');
+    expect(entry.changedAtIst).toBe('2026-12-30T02:00:00+05:30');
     expect(entry.isoDate).toBe('2026-12-30');
     expect(entry.changedBy).toBe('owner@example.com');
     expect(entry.id).not.toBe('');

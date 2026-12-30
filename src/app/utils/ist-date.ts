@@ -9,6 +9,26 @@ export function getIstIsoDate(date: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: IST_TIME_ZONE }).format(date);
 }
 
+// The exact time in IST as an ISO text with the India offset, e.g. "2026-12-28T14:05:09+05:30".
+export function getIstIsoDateTime(date: Date): string {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: IST_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+
+  const pieces: Record<string, string> = {};
+  for (const part of formatter.formatToParts(date)) {
+    pieces[part.type] = part.value;
+  }
+  return `${pieces['year']}-${pieces['month']}-${pieces['day']}T${pieces['hour']}:${pieces['minute']}:${pieces['second']}+05:30`;
+}
+
 // The date for printing, e.g. "28-Dec-2026".
 export function formatIstDate(date: Date): string {
   const parts = getIstParts(date);

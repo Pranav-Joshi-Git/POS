@@ -20,6 +20,7 @@ export interface ChangeDraft {
 export interface ChangeLogEntry extends ChangeDraft {
   id: string;
   changedAt: string; // ISO time in UTC, like Order.createdAt
+  changedAtIst: string; // the same moment in India time, e.g. 2026-12-30T11:54:30+05:30
   isoDate: string; // the day in IST, like Order.isoDate
   changedBy: string; // the email of the person who was signed in
 }
