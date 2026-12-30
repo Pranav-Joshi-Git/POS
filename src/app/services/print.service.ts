@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { looksLikeAndroidDevice } from '../utils/android-device';
 import { getBrowserPrintFontSize } from '../utils/print-font';
 
 // Sends receipt text to the printer.
@@ -6,9 +7,15 @@ import { getBrowserPrintFontSize } from '../utils/print-font';
 // "Browser print" opens the normal print window, which is the fallback when RawBT is not available.
 @Injectable({ providedIn: 'root' })
 export class PrintService {
-  // True on an Android device, where RawBT can be installed.
+  // True on an Android device, where RawBT can be installed. Also true when Chrome's "Desktop site"
+  // mode is on, which hides the word Android (see utils/android-device.ts).
   isAndroid(): boolean {
-    return /android/i.test(navigator.userAgent);
+    return looksLikeAndroidDevice({
+      userAgent: navigator.userAgent,
+      platform: navigator.platform,
+      maxTouchPoints: navigator.maxTouchPoints,
+      hasCoarsePointer: matchMedia('(pointer: coarse)').matches,
+    });
   }
 
   // Prints with RawBT on Android, and with the browser's print window everywhere else.
