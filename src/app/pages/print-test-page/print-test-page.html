@@ -41,5 +41,21 @@
         </div>
       </section>
     }
+
+    <!-- What the browser reports about this device. Open it in normal and in "Desktop site" mode. -->
+    <section class="space-y-3 rounded-2xl bg-panel p-4 dark:bg-panel-dark">
+      <h2 class="font-bold">3. Device info</h2>
+      <p class="text-sm text-ink/70 dark:text-ink-dark/70">
+        Take a screenshot of this box in normal mode and again in "Desktop site" mode.
+      </p>
+      <dl class="space-y-2 text-sm">
+        @for (row of deviceInfo; track row.label) {
+          <div>
+            <dt class="font-semibold">{{ row.label }}</dt>
+            <dd class="break-words text-ink/70 dark:text-ink-dark/70">{{ row.value }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
   </div>
 </div>

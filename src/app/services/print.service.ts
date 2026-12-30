@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { getBrowserPrintFontSize } from '../utils/print-font';
 
 // Sends receipt text to the printer.
 // RawBT (an Android app) receives the text and prints it on the Bluetooth / USB printer.
@@ -24,8 +25,10 @@ export class PrintService {
     window.location.href = 'rawbt:base64,' + this.toBase64(text);
   }
 
-  // Opens the browser's print window with the text on a 58mm wide page.
+  // Opens the browser's print window with the text on a 58mm wide page. The text is shown in a
+  // smooth monospace font, sized so the longest line just fits the width of the paper.
   printWithBrowser(text: string): void {
+    const fontSize = getBrowserPrintFontSize(text);
     const frame = document.createElement('iframe');
     frame.style.position = 'fixed';
     frame.style.width = '0';
@@ -43,8 +46,10 @@ export class PrintService {
     frameDocument.write(
       '<html><head><style>' +
         '@page { size: 58mm auto; margin: 0; }' +
-        'body { margin: 0; }' +
-        'pre { margin: 0; font: 12px/1.2 "Courier New", monospace; }' +
+        'body { margin: 0; padding: 0 5mm; }' +
+        'pre { margin: 0; font: ' +
+        fontSize +
+        'px/1.25 "DejaVu Sans Mono", "Roboto Mono", "Droid Sans Mono", monospace; }' +
         '</style></head><body><pre></pre></body></html>',
     );
     frameDocument.close();
