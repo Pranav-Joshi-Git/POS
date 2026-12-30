@@ -459,6 +459,9 @@
             </section>
           </div>
         }
+        @case ('history') {
+          <app-change-history />
+        }
         @case ('advanced') {
           <!-- Numbers that used to be fixed in the code. Each one explains what changing it does. -->
           <section class="space-y-5">
@@ -502,29 +505,31 @@
       }
     </div>
 
-    <!-- Save: stays at the bottom of the screen on every tab -->
-    <div
-      class="sticky bottom-0 z-10 -mx-4 mt-8 -mb-4 flex items-center gap-4 border-t border-line bg-panel px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 dark:border-line-dark dark:bg-panel-dark"
-    >
-      <button
-        type="submit"
-        class="min-h-12 rounded-xl bg-brand-orange px-8 font-extrabold text-ink"
+    <!-- Save: stays at the bottom of the screen on every tab (except History, which has nothing to save) -->
+    @if (selectedTab() !== 'history') {
+      <div
+        class="sticky bottom-0 z-10 -mx-4 mt-8 -mb-4 flex items-center gap-4 border-t border-line bg-panel px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 dark:border-line-dark dark:bg-panel-dark"
       >
-        Save settings
-      </button>
-
-      @if (statusMessage(); as message) {
-        <p
-          [class]="
-            message.isError
-              ? 'text-danger dark:text-red-300'
-              : 'text-emerald-700 dark:text-emerald-300'
-          "
-          class="text-sm font-semibold"
+        <button
+          type="submit"
+          class="min-h-12 rounded-xl bg-brand-orange px-8 font-extrabold text-ink"
         >
-          {{ message.text }}
-        </p>
-      }
-    </div>
+          Save settings
+        </button>
+
+        @if (statusMessage(); as message) {
+          <p
+            [class]="
+              message.isError
+                ? 'text-danger dark:text-red-300'
+                : 'text-emerald-700 dark:text-emerald-300'
+            "
+            class="text-sm font-semibold"
+          >
+            {{ message.text }}
+          </p>
+        }
+      </div>
+    }
   </form>
 </div>

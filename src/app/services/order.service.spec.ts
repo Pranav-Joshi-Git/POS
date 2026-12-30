@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { DEFAULT_SETTINGS } from '../data/default-settings';
 import { MenuItem } from '../models/menu-item.model';
+import { AuthStorage } from './auth-storage';
+import { ChangeLogStorage } from './change-log-storage';
+import { LocalAuthStorage } from './local-auth-storage';
+import { LocalChangeLogStorage } from './local-change-log-storage';
 import { LocalOrderStorage } from './local-order-storage';
 import { LocalSettingsStorage } from './local-settings-storage';
 import { OrderService } from './order.service';
@@ -27,6 +31,8 @@ describe('OrderService', () => {
       providers: [
         { provide: OrderStorage, useClass: LocalOrderStorage },
         { provide: SettingsStorage, useClass: LocalSettingsStorage },
+        { provide: ChangeLogStorage, useClass: LocalChangeLogStorage },
+        { provide: AuthStorage, useClass: LocalAuthStorage },
       ],
     });
     service = TestBed.inject(OrderService);

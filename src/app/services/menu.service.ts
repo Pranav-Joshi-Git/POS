@@ -1,7 +1,16 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { MenuItem } from '../models/menu-item.model';
 import { DEFAULT_MENU } from '../data/default-menu';
+import {
+  describeCategoryAdded,
+  describeCategoryDeleted,
+  describeCategoryMoved,
+  describeCategoryRenamed,
+  describeItemChange,
+  describeMenuReplaced,
+} from '../utils/change-log';
 import { getCategoryNames } from '../utils/menu-categories';
+import { ChangeLogService } from './change-log.service';
 import { MenuStorage } from './menu-storage';
 
 // Gives the rest of the app the menu items and categories, and lets screens change them.
@@ -9,6 +18,7 @@ import { MenuStorage } from './menu-storage';
 @Injectable({ providedIn: 'root' })
 export class MenuService {
   private readonly storage = inject(MenuStorage);
+  private readonly changeLog = inject(ChangeLogService);
 
   readonly items = signal<MenuItem[]>([]);
   readonly categories = signal<string[]>([]); // names, in the order shown on the billing screen
@@ -21,22 +31,25 @@ export class MenuService {
 
   // Adds a new item, or updates the item with the same id.
   async saveItem(item: MenuItem): Promise<void> {
+    const oldItem = this.items().find((existing) => existing.id === item.id) ?? null;
     await this.storage.saveItem(item);
 
-    const alreadyExists = this.items().some((existing) => existing.id === item.id);
-    if (alreadyExists) {
+    if (oldItem) {
       this.items.update((items) =>
         items.map((existing) => (existing.id === item.id ? item : existing)),
       );
     } else {
       this.items.update((items) => [...items, item]);
     }
+    await this.changeLog.record(describeItemChange(oldItem, item));
   }
 
   // Deletes an item from the menu.
   async deleteItem(itemId: string): Promise<void> {
+    const oldItem = this.items().find((item) => item.id === itemId) ?? null;
     await this.storage.deleteItem(itemId);
     this.items.update((items) => items.filter((item) => item.id !== itemId));
+    await this.changeLog.record(describeItemChange(oldItem, null));
   }
 
   // Adds a new category at the end of the list.
@@ -47,6 +60,7 @@ export class MenuService {
     const updatedCategories = [...this.categories(), newName];
     await this.storage.saveCategories(updatedCategories);
     this.categories.set(updatedCategories);
+    await this.changeLog.record(describeCategoryAdded(newName));
   }
 
   // Moves a category one place up (-1) or down (1) in the list. The billing screen shows them in this
@@ -61,8 +75,10 @@ export class MenuService {
 
     updatedCategories[index] = updatedCategories[newIndex];
     updatedCategories[newIndex] = name;
+    const oldCategories = this.categories();
     await this.storage.saveCategories(updatedCategories);
     this.categories.set(updatedCategories);
+    await this.changeLog.record(describeCategoryMoved(name, oldCategories, updatedCategories));
   }
 
   // Renames a category, and moves all its items to the new name.
@@ -80,20 +96,27 @@ export class MenuService {
       item.category === oldName ? { ...item, category: newName } : item,
     );
     await this.saveCategoriesAndItems(updatedCategories, updatedItems);
+    const movedCount = updatedItems.filter((item) => item.category === newName).length;
+    await this.changeLog.record(describeCategoryRenamed(oldName, newName, movedCount));
   }
 
   // Deletes a category. Its items are kept but have no category (they still show under "All").
   async deleteCategory(name: string): Promise<void> {
     const updatedCategories = this.categories().filter((category) => category !== name);
+    const itemsOfCategory = this.items().filter((item) => item.category === name);
     const updatedItems = this.items().map((item) =>
       item.category === name ? { ...item, category: '' } : item,
     );
     await this.saveCategoriesAndItems(updatedCategories, updatedItems);
+    await this.changeLog.record(describeCategoryDeleted(name, itemsOfCategory.length));
   }
 
   // Replaces the whole menu (used by import and "Load default menu").
   async replaceMenu(items: MenuItem[], categories: string[]): Promise<void> {
+    const before = { items: this.items().length, categories: this.categories().length };
     await this.saveCategoriesAndItems(categories, items);
+    const after = { items: items.length, categories: categories.length };
+    await this.changeLog.record(describeMenuReplaced(before, after));
   }
 
   // Fills an empty menu with the starting CrunchX menu.

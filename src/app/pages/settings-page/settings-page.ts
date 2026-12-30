@@ -10,6 +10,7 @@ import {
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { ChangeHistory } from '../../components/change-history/change-history';
 import { ToggleSwitch } from '../../components/toggle-switch/toggle-switch';
 import { OrderTypeOption, PaymentModeOption, Settings } from '../../models/settings.model';
 import { ConfirmService } from '../../services/confirm.service';
@@ -125,7 +126,7 @@ interface FormValues {
 }
 
 // The tabs of the Settings screen.
-type SettingsTab = 'outlet' | 'orders' | 'receipt' | 'advanced';
+type SettingsTab = 'outlet' | 'orders' | 'receipt' | 'advanced' | 'history';
 
 // The names of the number settings on the Advanced tab.
 type AdvancedFieldName =
@@ -148,7 +149,7 @@ interface AdvancedField {
 // Settings screen: outlet details, order types, payment modes, void reasons, GST/FSSAI and receipt text.
 @Component({
   selector: 'app-settings-page',
-  imports: [ReactiveFormsModule, RouterLink, ToggleSwitch],
+  imports: [ReactiveFormsModule, RouterLink, ToggleSwitch, ChangeHistory],
   templateUrl: './settings-page.html',
 })
 export class SettingsPage {
@@ -164,6 +165,7 @@ export class SettingsPage {
     { id: 'orders', label: 'Orders' },
     { id: 'receipt', label: 'Receipt' },
     { id: 'advanced', label: 'Advanced' },
+    { id: 'history', label: 'History' },
   ];
 
   protected readonly advancedFields = ADVANCED_FIELDS;

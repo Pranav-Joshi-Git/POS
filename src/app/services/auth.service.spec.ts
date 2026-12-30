@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { DEFAULT_SETTINGS } from '../data/default-settings';
 import { AuthService } from './auth.service';
 import { AuthStorage } from './auth-storage';
+import { ChangeLogStorage } from './change-log-storage';
+import { LocalChangeLogStorage } from './local-change-log-storage';
 import { LocalAuthStorage } from './local-auth-storage';
 import { LocalSettingsStorage } from './local-settings-storage';
 import { SettingsService } from './settings.service';
@@ -14,6 +16,7 @@ async function createService(): Promise<AuthService> {
     providers: [
       { provide: AuthStorage, useValue: new LocalAuthStorage() },
       { provide: SettingsStorage, useValue: new LocalSettingsStorage() },
+      { provide: ChangeLogStorage, useValue: new LocalChangeLogStorage() },
     ],
   });
   const service = TestBed.inject(AuthService);

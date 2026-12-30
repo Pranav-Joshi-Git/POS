@@ -14,7 +14,7 @@ This file is written as a hand-over (KT) document. If you have just cloned the r
 | **Login** | Firebase Authentication (email + password) |
 | **Hosting** | Firebase Hosting (site `crunchx-pos`) |
 | **Printing** | Helett pocketPOS Lite 58mm (203 DPI, Bluetooth + USB-C) through the RawBT Android app |
-| **Tests** | 158 unit tests (Vitest via `ng test`) + 27 security-rule tests (Firestore emulator) |
+| **Tests** | 179 unit tests (Vitest via `ng test`) + 33 security-rule tests (Firestore emulator) |
 | **Devices** | One counter Android tablet (Chrome), plus phones and a laptop for the owner. Fully responsive |
 
 ## Contents
@@ -74,8 +74,8 @@ How it works: the live Firebase settings are in `src/app/data/firebase-config.ts
 | Command | What it does |
 |---|---|
 | `npm start` | Local dev server, dev data |
-| `npm test -- --watch=false` | Unit tests, one run (158 tests) |
-| `npm run test:rules` | Firestore security-rule tests (27 checks, needs Java) |
+| `npm test -- --watch=false` | Unit tests, one run (179 tests) |
+| `npm run test:rules` | Firestore security-rule tests (33 checks, needs Java) |
 | `npx prettier --write "src/**/*.{ts,html,css}"` | Format the code (run from the project root) |
 | `npm run build` | Production build with **live** settings |
 | `npm run build:staging` | Production build with **dev** settings |
@@ -191,12 +191,16 @@ outlets/{outletId}/
     settings/categories                  { names: ['CrunchX', 'Fries', ...] }   order = order shown
     counters/{YYYY-MM-DD}                { lastNumber: 107 }
     orders/{YYYYMMDD-NNN}                the Order object (below)
+    changeLog/{entryId}                  one entry per Settings / menu / category change (below)
 ```
 
 `users/{uid}` is created by hand in the console (section 9). `outletId` is `main` for the one outlet today; a second outlet is just another id.
 
 **Order** (`models/order.model.ts`) - a self-contained snapshot, also the invoice:
 `id` (`20261228-101`), `orderNumber`, `isoDate` (IST day), `createdAt` (ISO time), `orderType` + `orderTypeName`, `paymentMode` + `paymentModeName`, `lines[] { name, quantity, unitPrice, category, description? }`, `subtotal`, `extraCharge`, optional `gst { percent, pricesIncludeGst, taxableAmount, cgst, sgst }`, optional `roundOff`, `total` (whole rupees, includes GST), optional `billedBy` (email of the login that made the order), and after a void `voidedAt` + `voidReason` + `voidedBy`. A line's `description` is copied from the menu item (the KOT always prints it, the bill only when Settings → Receipt allows it). The GST object is copied from the Settings of that moment and left out when GST was off, so old orders and reports never change when Settings change.
+**Change log entry** (`models/change-log.model.ts`) - who changed Settings, the menu or the categories:
+`id`, `changedAt` (ISO time in UTC), `isoDate` (IST day), `changedBy` (login email), `area` (`settings`, `menu` or `categories`), `summary` (one line) and `changes[] { field, from, to }` (values as plain text). `SettingsService` and `MenuService` write an entry after every successful change through `ChangeLogService`; nothing is written when nothing really changed. Settings are compared field by field (order types and payment modes by id, so a rename shows as a rename); a menu item edit lists only the fields that changed. One entry per action, so renaming a category with 20 items is one entry, not 20. The entry is a separate write after the change itself, so if only the log write fails the screen says "the change was saved, but writing it to the change log failed". It costs one extra write per change. Admin reads it in **Settings → History** (newest 100).
+
 Names and prices are **copied** into the order. That is why options and menu items can be edited or deleted freely without rewriting history.
 
 **Settings** (`models/settings.model.ts`): `outletName`, `tagline`, `address`, `phone`, `gstin`, `fssaiNumber`, `gstEnabled`, `gstPercent`, `pricesIncludeGst`, `receiptFooter`, `printAfterOrder`, `counterCanVoid`, `voidReasons[]`, `paymentModes[] { id, name, isActive }`, `orderTypes[] { id, name, charge, isActive }`, and the Advanced numbers `firstOrderNumber`, `receiptWidth`, `tearGapLines`, `endBlankLines`, `maxReportDays`, `readWarningPercent`.
@@ -214,13 +218,14 @@ All the real protection is in **`firestore.rules`**; hiding buttons in the UI is
 | `menu`, `settings` | anyone at that outlet | admin of that outlet |
 | `counters/{day}` | anyone at that outlet | create only with the first order number; update only to `lastNumber + 1`; no delete |
 | `orders/{id}` | anyone at that outlet | **create** only (see below); **update** only to void; no delete |
+| `changeLog/{id}` | admin of that outlet | admin of that outlet, **create** only, and `changedBy` must be the signed-in email; no update, no delete |
 
 - A person only ever reaches the outlet named in their own `users` record.
 - **Creating an order** must come with a counter update in the same commit: the rules use `getAfter()` to check `order.orderNumber == counter.lastNumber`. The order must not arrive already voided and must have items.
 - **Voiding** may change exactly `voidedAt`, `voidReason` and `voidedBy`, once. `voidedBy` (and `billedBy` on create), when present, must equal the signed-in email. Admin may always; a counter login may only when Settings has `counterCanVoid = true` (the rules read that setting).
 - The first number of a day must equal the `firstOrderNumber` setting (101 if settings were never saved).
 
-The rules are covered by `rules-tests/rules.test.mjs` (27 checks: signed-out access, cross-outlet access, role limits, numbering, immutability, void permission). **Run them after every change to `firestore.rules`.**
+The rules are covered by `rules-tests/rules.test.mjs` (33 checks: signed-out access, cross-outlet access, role limits, numbering, immutability, void permission, change log). **Run them after every change to `firestore.rules`.**
 
 ## 6. What is configurable and where
 
@@ -292,7 +297,7 @@ The Firebase CLI is already linked through `.firebaserc` (default project `crunc
 - **Role change:** the role is read from `users/{uid}` when the app starts or someone signs in, so a device picks up a new role after a refresh or a new sign-in. The security rules read the record on every request, so the new role (or a deleted record) is enforced at once on the server.
 - **Password change:** an already signed-in device can keep working for up to about an hour (the lifetime of its login token). The new password is needed at the next sign-in.
 - **Cutting someone off:** there is no "sign out everywhere" in the app. Delete their `users/{uid}` document (every database request is refused immediately; the app then shows the load error or signs them out) and disable the login in Authentication. Disabling alone stops new sign-ins, but a device that is already signed in can keep reading and writing for up to about an hour.
-- **Audit trail:** each order stores `billedBy` and, when voided, `voidedBy` (the login email). Give each person their own login instead of sharing one, so these mean something.
+- **Audit trail:** each order stores `billedBy` and, when voided, `voidedBy` (the login email), and every Settings, menu and category change is written to the change log with the person, the time and the old and new values (Settings → History). Give each person their own login instead of sharing one, so these mean something. The log starts empty; nothing before it was recorded.
 
 **Add a second outlet (for example a franchise)**
 - Choose an id such as `outlet2`. Create the person's login with `outletId = outlet2`.
@@ -405,6 +410,7 @@ The menu, settings and counters are tiny and do not change this. In practice the
 | CSV columns (the last two are Billed by and Voided by) | `utils/orders-csv.ts` |
 | Category colours | `utils/category-tones.ts` |
 | Who can see which screen | `navigation.ts` and `app.routes.ts` (keep the two in step) |
+| What is written to the change log, and its wording | `utils/change-log.ts` (and its spec); the History tab is `components/change-history` |
 | Security rules | `firestore.rules`, then `npm run test:rules` |
 | Where data is saved | `services/firestore-*-storage.ts` and the bindings in `app.config.ts` |
 | Colours, fonts, chart colours | `src/styles.css` |

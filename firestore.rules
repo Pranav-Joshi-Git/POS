@@ -56,6 +56,17 @@ service cloud.firestore {
         allow write: if isAdminAt(outletId);
       }
 
+      // The change log (who changed Settings or the menu, and what). Only the owner can read it
+      // and add entries; an entry must carry the email of the person who is signed in. Entries can
+      // never be edited or deleted.
+      match /changeLog/{entryId} {
+        allow read: if isAdminAt(outletId);
+        allow create: if isAdminAt(outletId)
+          && request.resource.data.id == entryId
+          && request.resource.data.changedBy == request.auth.token.email;
+        allow update, delete: if false;
+      }
+
       // The last order number of each day. It may only go up by exactly one (it starts at the
       // first order number from Settings, 101 by default).
       match /counters/{day} {

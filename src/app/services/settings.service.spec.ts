@@ -1,14 +1,28 @@
 import { TestBed } from '@angular/core/testing';
 import { DEFAULT_SETTINGS } from '../data/default-settings';
 import { Settings } from '../models/settings.model';
+import { AuthStorage } from './auth-storage';
+import { ChangeLogStorage } from './change-log-storage';
+import { LocalAuthStorage } from './local-auth-storage';
+import { LocalChangeLogStorage } from './local-change-log-storage';
 import { LocalSettingsStorage } from './local-settings-storage';
 import { SettingsStorage } from './settings-storage';
 import { SettingsService } from './settings.service';
 
+// The change log of the service created by createService, so the tests can look at it.
+let changeLogStorage: LocalChangeLogStorage;
+
 // Creates a SettingsService on top of the given storage and waits until it has loaded.
 async function createService(storage: LocalSettingsStorage): Promise<SettingsService> {
   TestBed.resetTestingModule();
-  TestBed.configureTestingModule({ providers: [{ provide: SettingsStorage, useValue: storage }] });
+  changeLogStorage = new LocalChangeLogStorage();
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: SettingsStorage, useValue: storage },
+      { provide: ChangeLogStorage, useValue: changeLogStorage },
+      { provide: AuthStorage, useValue: new LocalAuthStorage() },
+    ],
+  });
   const service = TestBed.inject(SettingsService);
   await vi.waitFor(() => expect(service.isLoaded()).toBe(true));
   return service;
@@ -73,5 +87,27 @@ describe('SettingsService', () => {
 
     expect(service.settings().outletName).toBe('New Name');
     expect((await storage.getSettings())?.outletName).toBe('New Name');
+  });
+
+  it('writes what changed to the change log', async () => {
+    const service = await createService(new LocalSettingsStorage());
+
+    await service.saveSettings({ ...DEFAULT_SETTINGS, receiptWidth: 39 });
+
+    const entries = await changeLogStorage.getRecentEntries(10);
+    expect(entries.length).toBe(1);
+    expect(entries[0].area).toBe('settings');
+    expect(entries[0].changes).toEqual([
+      { field: 'Receipt width (characters)', from: '32', to: '39' },
+    ]);
+    expect(entries[0].changedBy).toBe('unknown');
+  });
+
+  it('does not write to the change log when nothing changed', async () => {
+    const service = await createService(new LocalSettingsStorage());
+
+    await service.saveSettings({ ...DEFAULT_SETTINGS });
+
+    expect(await changeLogStorage.getRecentEntries(10)).toEqual([]);
   });
 });

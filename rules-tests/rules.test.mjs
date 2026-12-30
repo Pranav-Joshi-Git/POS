@@ -40,7 +40,21 @@ async function seed(counterCanVoid) {
     await setDoc(doc(db, 'outlets/main/menu/item1'), { name: 'Classic', price: 65 });
     await setDoc(doc(db, 'outlets/main/counters/2026-12-28'), { lastNumber: 101 });
     await setDoc(doc(db, 'outlets/main/orders/20261228-101'), makeOrder(101));
+    await setDoc(doc(db, 'outlets/main/changeLog/entry1'), makeLogEntry('entry1'));
   });
+}
+
+// A change log entry with the fields the app saves.
+function makeLogEntry(id, changedBy = 'admin@example.com') {
+  return {
+    id,
+    changedAt: '2026-12-28T10:00:00.000Z',
+    isoDate: '2026-12-28',
+    changedBy,
+    area: 'settings',
+    summary: 'Settings changed: Receipt width (characters)',
+    changes: [{ field: 'Receipt width (characters)', from: '32', to: '39' }],
+  };
 }
 
 // A saved order with the fields the app saves.
@@ -277,6 +291,52 @@ await check('counter can void when the owner switched the setting on', async () 
 await check("an admin of another outlet cannot void this outlet's orders", async () => {
   await seed(true);
   await assertFails(updateDoc(doc(asOtherAdmin(), 'outlets/main/orders/20261228-101'), VOID));
+});
+
+console.log('Change log');
+await check('the owner can add a change log entry with their own email', async () => {
+  await seed(false);
+  await assertSucceeds(
+    setDoc(doc(asAdmin(), 'outlets/main/changeLog/entry2'), makeLogEntry('entry2')),
+  );
+});
+await check("a change log entry cannot carry somebody else's email", async () => {
+  await seed(false);
+  await assertFails(
+    setDoc(
+      doc(asAdmin(), 'outlets/main/changeLog/entry2'),
+      makeLogEntry('entry2', 'counter@example.com'),
+    ),
+  );
+});
+await check('the owner can read the change log', async () => {
+  await seed(false);
+  await assertSucceeds(getDoc(doc(asAdmin(), 'outlets/main/changeLog/entry1')));
+});
+await check('a counter login cannot read or add change log entries', async () => {
+  await seed(false);
+  await assertFails(getDoc(doc(asCounter(), 'outlets/main/changeLog/entry1')));
+  await assertFails(
+    setDoc(
+      doc(asCounter(), 'outlets/main/changeLog/entry2'),
+      makeLogEntry('entry2', 'counter@example.com'),
+    ),
+  );
+});
+await check('change log entries cannot be edited or deleted, even by the owner', async () => {
+  await seed(false);
+  await assertFails(updateDoc(doc(asAdmin(), 'outlets/main/changeLog/entry1'), { summary: 'x' }));
+  await assertFails(deleteDoc(doc(asAdmin(), 'outlets/main/changeLog/entry1')));
+});
+await check("an admin of another outlet cannot read or add this outlet's change log", async () => {
+  await seed(false);
+  await assertFails(getDoc(doc(asOtherAdmin(), 'outlets/main/changeLog/entry1')));
+  await assertFails(
+    setDoc(
+      doc(asOtherAdmin(), 'outlets/main/changeLog/entry2'),
+      makeLogEntry('entry2', 'other@example.com'),
+    ),
+  );
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

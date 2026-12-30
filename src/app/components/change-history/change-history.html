@@ -1,0 +1,50 @@
+<div class="flex items-center justify-between gap-3">
+  <p class="text-sm text-ink/60 dark:text-ink-dark/60">
+    The latest 100 changes to Settings, the menu and the categories. Times are India time.
+  </p>
+  <button
+    type="button"
+    (click)="load()"
+    class="min-h-10 shrink-0 rounded-xl bg-ink/5 px-4 text-sm font-bold dark:bg-white/10"
+  >
+    Refresh
+  </button>
+</div>
+
+@if (isLoading()) {
+  <p class="mt-4 text-ink/60 dark:text-ink-dark/60">Loading…</p>
+} @else if (errorMessage() !== '') {
+  <p class="mt-4 text-danger dark:text-red-300">{{ errorMessage() }}</p>
+} @else if (entries().length === 0) {
+  <p class="mt-4 text-ink/60 dark:text-ink-dark/60">
+    No changes recorded yet. Changes made from now on will show here.
+  </p>
+} @else {
+  <ul class="mt-4 space-y-3">
+    @for (entry of entries(); track entry.id) {
+      <li class="rounded-xl border border-line p-3 sm:p-4 dark:border-line-dark">
+        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span
+            class="rounded-md bg-brand-orange/15 px-2 py-0.5 text-xs font-bold text-brand-red dark:text-brand-orange"
+          >
+            {{ getAreaLabel(entry.area) }}
+          </span>
+          <span class="font-bold">{{ entry.summary }}</span>
+        </div>
+        <p class="mt-1 text-sm text-ink/60 dark:text-ink-dark/60">
+          {{ getWhen(entry) }} · {{ entry.changedBy }}
+        </p>
+        <ul class="mt-2 space-y-1 text-sm">
+          @for (change of entry.changes; track change.field) {
+            <li>
+              <span class="font-semibold">{{ change.field }}:</span>
+              <span class="text-ink/60 dark:text-ink-dark/60">{{ change.from }}</span>
+              →
+              <span class="font-semibold">{{ change.to }}</span>
+            </li>
+          }
+        </ul>
+      </li>
+    }
+  </ul>
+}

@@ -270,6 +270,20 @@ export const ADMIN_GUIDE: HelpSection[] = [
     ],
   },
   {
+    id: 'admin-history',
+    title: 'Who changed what (History)',
+    steps: [
+      'Open Settings and tap the History tab.',
+      'Each line shows what was changed (Settings, Menu or Categories), who did it, the time in India time, and the old and the new value.',
+      'Tap Refresh to see the latest changes.',
+    ],
+    notes: [
+      'It records Settings saves, menu item changes (including Sold out), category changes and imports. It shows the latest 100.',
+      'History cannot be edited or deleted. It starts from the day this feature was added; earlier changes were not recorded.',
+      'The name shown is the login email, so give each person their own login.',
+    ],
+  },
+  {
     id: 'admin-reports',
     title: 'Reports and downloading orders',
     steps: [
